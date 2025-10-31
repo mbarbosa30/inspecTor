@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+import { storage, seedDatabase } from "./storage";
 import { insertAnnotationSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -264,6 +264,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(data);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch transport performance" });
+    }
+  });
+
+  // Admin: Force Database Seeding
+  app.post("/api/admin/seed-database", async (_req, res) => {
+    try {
+      console.log("Force seeding database via admin endpoint...");
+      await seedDatabase(true); // Force = true to clear and re-seed
+      res.json({ 
+        success: true, 
+        message: "Database seeded successfully. All 11 tables populated with data." 
+      });
+    } catch (error) {
+      console.error("Database seeding failed:", error);
+      res.status(500).json({ 
+        error: "Failed to seed database",
+        details: error instanceof Error ? error.message : String(error)
+      });
     }
   });
 

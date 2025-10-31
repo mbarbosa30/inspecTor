@@ -777,14 +777,38 @@ export class PostgresStorage implements IStorage {
 }
 
 // Database seeding function
-export async function seedDatabase() {
+export async function seedDatabase(force: boolean = false) {
   console.log("Checking if database needs seeding...");
   
-  // Check if we already have data
-  const existingMetrics = await db.select().from(schema.networkMetrics).limit(1);
-  if (existingMetrics.length > 0) {
-    console.log("Database already contains data, skipping seed.");
-    return;
+  // Check if we already have data (unless force is true)
+  if (!force) {
+    const existingMetrics = await db.select().from(schema.networkMetrics).limit(1);
+    if (existingMetrics.length > 0) {
+      console.log("Database already contains data, skipping seed.");
+      return;
+    }
+  }
+
+  if (force) {
+    console.log("Force seeding database - clearing existing data...");
+    // Clear existing data from all tables
+    await db.delete(schema.transportPerformance);
+    await db.delete(schema.proxyGeographic);
+    await db.delete(schema.onionReachability);
+    await db.delete(schema.onionDescriptors);
+    await db.delete(schema.regressionEvents);
+    await db.delete(schema.pathInsights);
+    await db.delete(schema.snowflakeMetrics);
+    await db.delete(schema.ttfbData);
+    await db.delete(schema.downloadData);
+    await db.delete(schema.annotations);
+    await db.delete(schema.relayData);
+    await db.delete(schema.userCensorshipData);
+    await db.delete(schema.capacityDemand);
+    await db.delete(schema.transportAdoption);
+    await db.delete(schema.diversityMetrics);
+    await db.delete(schema.healthScores);
+    await db.delete(schema.networkMetrics);
   }
 
   console.log("Seeding database with initial data...");
