@@ -351,7 +351,7 @@ export default function Performance() {
                           </div>
                         </div>
                         <span className={`rounded-full ${bgClass} px-3 py-1 text-sm font-medium font-mono ${colorClass} whitespace-nowrap`}>
-                          {isImprovement ? '+' : ''}{Math.abs(reg.impactScore).toFixed(1)}% {isImprovement ? 'Better' : isRegression ? 'Worse' : 'Impact'}
+                          {isImprovement ? '+' : ''}{Math.abs(reg.impactScore).toFixed(2)}% {isImprovement ? 'Better' : isRegression ? 'Worse' : 'Impact'}
                         </span>
                       </div>
                       <p className="mt-3 text-sm leading-relaxed">
@@ -360,7 +360,7 @@ export default function Performance() {
                       <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                         <AlertCircle className="h-3 w-3" />
                         <span className="font-mono">
-                          Latency change: {reg.latencyChange > 0 ? '+' : ''}{(reg.latencyChange * 100).toFixed(1)}%
+                          Latency change: {reg.latencyChange > 0 ? '+' : ''}{(reg.latencyChange * 100).toFixed(2)}%
                         </span>
                       </div>
                     </div>

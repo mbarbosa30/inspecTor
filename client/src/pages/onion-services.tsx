@@ -67,7 +67,7 @@ export default function OnionServices() {
               {isFinite(trend) && (
                 <>
                   <span className={trend > 0 ? "text-green-500" : trend < 0 ? "text-red-500" : "text-muted-foreground"}>
-                    {trend > 0 ? "+" : ""}{trend.toFixed(1)}%
+                    {trend > 0 ? "+" : ""}{trend.toFixed(2)}%
                   </span>{" "}
                   from last week
                 </>

@@ -111,7 +111,7 @@ export default function RelaysBridges() {
                     <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                       <span>{relay.country}</span>
                       <span>•</span>
-                      <span className="font-mono">{relay.observedBandwidth.toFixed(1)} MB/s</span>
+                      <span className="font-mono">{relay.observedBandwidth.toFixed(2)} MB/s</span>
                     </div>
                   </div>
                 ))}
@@ -160,7 +160,7 @@ export default function RelaysBridges() {
                     <div className="space-y-3 text-sm">
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Uptime</span>
-                        <span className="font-mono">{selectedRelay.uptime.toFixed(1)}%</span>
+                        <span className="font-mono">{selectedRelay.uptime.toFixed(2)}%</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Observed BW</span>
@@ -201,7 +201,7 @@ export default function RelaysBridges() {
                       <div className="mb-2 flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Bandwidth Utilization</span>
                         <span className="font-mono font-medium">
-                          {((selectedRelay.observedBandwidth / selectedRelay.advertisedBandwidth) * 100).toFixed(1)}%
+                          {((selectedRelay.observedBandwidth / selectedRelay.advertisedBandwidth) * 100).toFixed(2)}%
                         </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -219,7 +219,7 @@ export default function RelaysBridges() {
                     <div>
                       <div className="mb-2 flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Uptime</span>
-                        <span className="font-mono font-medium">{selectedRelay.uptime.toFixed(1)}%</span>
+                        <span className="font-mono font-medium">{selectedRelay.uptime.toFixed(2)}%</span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                         <div

@@ -91,7 +91,7 @@ export default function NetworkHealth() {
             />
             <MetricCard
               title="Guard Capacity"
-              value={metrics?.guardCapacity?.toFixed(1) || "0"}
+              value={metrics?.guardCapacity?.toFixed(2) || "0"}
               unit="GB/s"
               trend={2.8}
               conceptColor="capacity"

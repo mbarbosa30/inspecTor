@@ -225,7 +225,7 @@ export default function Snowflake() {
                       </div>
                       <div>
                         <span className="text-muted-foreground">Success: </span>
-                        <span className={`font-mono font-medium ${successColor}`}>{(t.successRate * 100).toFixed(1)}%</span>
+                        <span className={`font-mono font-medium ${successColor}`}>{(t.successRate * 100).toFixed(2)}%</span>
                       </div>
                     </div>
                   </div>
