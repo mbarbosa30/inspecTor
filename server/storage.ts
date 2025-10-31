@@ -12,6 +12,8 @@ import {
   type TransportAdoption,
   type InsertTransportAdoption,
   type RiskQuadrant,
+  type Annotation,
+  type InsertAnnotation,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
@@ -62,6 +64,27 @@ export interface IStorage {
 
   // Snowflake
   getSnowflakeMetrics(): Promise<Array<{ timestamp: string; proxiesOnline: number; activeSessions: number }>>;
+
+  // Path Insights
+  getPathInsights(): Promise<Array<{ hopCount: number; avgLatency: number; successRate: number; sampleSize: number }>>;
+
+  // Regression Detection
+  getRegressionEvents(): Promise<Array<{ version: string; releaseDate: string; impactScore: number; latencyChange: number; description: string }>>;
+
+  // Onion Services - Reachability
+  getOnionReachability(): Promise<Array<{ timestamp: string; reachabilityPercent: number; avgResponseTime: number }>>;
+
+  // Snowflake - Proxy Geographic Data
+  getProxyGeographicData(): Promise<Array<{ country: string; proxyCount: number; demandCount: number; gap: number }>>;
+
+  // Transport Performance Comparison
+  getTransportPerformance(): Promise<Array<{ transport: string; avgLatency: number; successRate: number; userCount: number }>>;
+
+  // Annotations
+  getAllAnnotations(pageId?: string): Promise<Annotation[]>;
+  getAnnotationById(id: string): Promise<Annotation | undefined>;
+  createAnnotation(annotation: InsertAnnotation): Promise<Annotation>;
+  deleteAnnotation(id: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -71,6 +94,7 @@ export class MemStorage implements IStorage {
   private relayData: Map<string, RelayData>;
   private diversityMetrics: Map<string, DiversityMetrics>;
   private transportAdoption: Map<string, TransportAdoption>;
+  private annotations: Map<string, Annotation>;
 
   constructor() {
     this.networkMetrics = new Map();
@@ -79,6 +103,7 @@ export class MemStorage implements IStorage {
     this.relayData = new Map();
     this.diversityMetrics = new Map();
     this.transportAdoption = new Map();
+    this.annotations = new Map();
 
     this.seedData();
   }
@@ -430,6 +455,108 @@ export class MemStorage implements IStorage {
       });
     }
     return data;
+  }
+
+  async getAllAnnotations(pageId?: string): Promise<Annotation[]> {
+    const allAnnotations = Array.from(this.annotations.values());
+    if (pageId) {
+      return allAnnotations.filter(a => a.pageId === pageId);
+    }
+    return allAnnotations;
+  }
+
+  async getAnnotationById(id: string): Promise<Annotation | undefined> {
+    return this.annotations.get(id);
+  }
+
+  async createAnnotation(annotation: InsertAnnotation): Promise<Annotation> {
+    const id = randomUUID();
+    const now = new Date();
+    const newAnnotation: Annotation = {
+      id,
+      timestamp: now,
+      createdAt: now,
+      ...annotation,
+    };
+    this.annotations.set(id, newAnnotation);
+    return newAnnotation;
+  }
+
+  async deleteAnnotation(id: string): Promise<void> {
+    this.annotations.delete(id);
+  }
+
+  async getPathInsights(): Promise<Array<{ hopCount: number; avgLatency: number; successRate: number; sampleSize: number }>> {
+    return [
+      { hopCount: 3, avgLatency: 850, successRate: 0.998, sampleSize: 45000 },
+      { hopCount: 4, avgLatency: 1420, successRate: 0.994, sampleSize: 32000 },
+      { hopCount: 5, avgLatency: 2150, successRate: 0.987, sampleSize: 18000 },
+      { hopCount: 6, avgLatency: 2980, successRate: 0.972, sampleSize: 8500 },
+      { hopCount: 7, avgLatency: 3850, successRate: 0.945, sampleSize: 2200 },
+    ];
+  }
+
+  async getRegressionEvents(): Promise<Array<{ version: string; releaseDate: string; impactScore: number; latencyChange: number; description: string }>> {
+    return [
+      {
+        version: "0.4.8.10",
+        releaseDate: "2025-10-17",
+        impactScore: 8.2,
+        latencyChange: -0.08,
+        description: "Significant latency reduction observed 2 days after rollout began. p95 TTFB decreased from 2.8s to 2.6s. Circuit build time improved by 12%.",
+      },
+      {
+        version: "0.4.8.9",
+        releaseDate: "2025-09-16",
+        impactScore: 1.5,
+        latencyChange: -0.01,
+        description: "Minor performance improvement. No statistically significant change in median latency but slight reduction in tail latency variance.",
+      },
+      {
+        version: "0.4.7.16",
+        releaseDate: "2025-08-05",
+        impactScore: -3.4,
+        latencyChange: 0.05,
+        description: "Performance regression detected. p95 TTFB increased by 5% during rollout period. Issue resolved in subsequent patch release.",
+      },
+    ];
+  }
+
+  async getOnionReachability(): Promise<Array<{ timestamp: string; reachabilityPercent: number; avgResponseTime: number }>> {
+    const data = [];
+    const now = new Date();
+    for (let i = 30; i >= 0; i--) {
+      const timestamp = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+      const baseReach = 0.94 + Math.random() * 0.04;
+      data.push({
+        timestamp: timestamp.toISOString().split("T")[0],
+        reachabilityPercent: Math.min(0.998, baseReach + (i < 5 ? 0.02 : 0)),
+        avgResponseTime: 850 + Math.random() * 200,
+      });
+    }
+    return data;
+  }
+
+  async getProxyGeographicData(): Promise<Array<{ country: string; proxyCount: number; demandCount: number; gap: number }>> {
+    return [
+      { country: "Iran", proxyCount: 120, demandCount: 460, gap: -340 },
+      { country: "China", proxyCount: 280, demandCount: 460, gap: -180 },
+      { country: "Russia", proxyCount: 195, demandCount: 270, gap: -75 },
+      { country: "Turkey", proxyCount: 145, demandCount: 190, gap: -45 },
+      { country: "United States", proxyCount: 2400, demandCount: 1200, gap: 1200 },
+      { country: "Germany", proxyCount: 850, demandCount: 320, gap: 530 },
+      { country: "France", proxyCount: 420, demandCount: 180, gap: 240 },
+      { country: "United Kingdom", proxyCount: 380, demandCount: 210, gap: 170 },
+    ];
+  }
+
+  async getTransportPerformance(): Promise<Array<{ transport: string; avgLatency: number; successRate: number; userCount: number }>> {
+    return [
+      { transport: "obfs4", avgLatency: 1420, successRate: 0.972, userCount: 42000 },
+      { transport: "snowflake", avgLatency: 2150, successRate: 0.945, userCount: 28000 },
+      { transport: "meek", avgLatency: 2850, successRate: 0.934, userCount: 8500 },
+      { transport: "webtunnel", avgLatency: 1680, successRate: 0.961, userCount: 6200 },
+    ];
   }
 }
 

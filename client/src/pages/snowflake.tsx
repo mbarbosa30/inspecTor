@@ -2,16 +2,20 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, TrendingUp, TrendingDown } from "lucide-react";
 import {
   LineChart,
   Line,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
   Legend,
+  Cell,
+  ComposedChart,
 } from "recharts";
 
 export default function Snowflake() {
@@ -19,6 +23,18 @@ export default function Snowflake() {
     Array<{ timestamp: string; proxiesOnline: number; activeSessions: number }>
   >({
     queryKey: ["/api/snowflake-metrics"],
+  });
+
+  const { data: proxyGeoData } = useQuery<
+    Array<{ country: string; proxyCount: number; demandCount: number; gap: number }>
+  >({
+    queryKey: ["/api/proxy-geographic"],
+  });
+
+  const { data: transportPerf } = useQuery<
+    Array<{ transport: string; avgLatency: number; successRate: number; userCount: number }>
+  >({
+    queryKey: ["/api/transport-performance"],
   });
 
   const currentProxies = snowflakeData?.[snowflakeData.length - 1]?.proxiesOnline || 0;
@@ -143,40 +159,115 @@ export default function Snowflake() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>Proxy Geographic Distribution</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Supply vs. demand by country (gap shows deficit/surplus)
+          </p>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={350}>
+            <ComposedChart data={proxyGeoData || []} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+              <XAxis type="number" tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }} stroke="hsl(var(--muted-foreground))" />
+              <YAxis
+                type="category"
+                dataKey="country"
+                tick={{ fontSize: 12 }}
+                stroke="hsl(var(--muted-foreground))"
+                width={120}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: "hsl(var(--popover))",
+                  border: "1px solid hsl(var(--border))",
+                  borderRadius: "0.375rem",
+                  fontFamily: "var(--font-mono)",
+                }}
+              />
+              <Legend />
+              <Bar dataKey="proxyCount" fill="hsl(var(--capacity))" name="Supply (Proxies)" />
+              <Bar dataKey="demandCount" fill="hsl(var(--users))" name="Demand (Sessions)" />
+              <Line
+                type="monotone"
+                dataKey="gap"
+                stroke="hsl(var(--censorship))"
+                strokeWidth={2}
+                name="Gap"
+              />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Transport Protocol Performance</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Latency, success rates, and user counts by pluggable transport
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {transportPerf?.map((t, idx) => {
+              const latencyColor = t.avgLatency < 1600 ? "text-green-500" : t.avgLatency < 2200 ? "text-yellow-500" : "text-red-500";
+              const successColor = t.successRate > 0.96 ? "text-green-500" : t.successRate > 0.94 ? "text-yellow-500" : "text-red-500";
+              
+              return (
+                <div key={idx} className="flex items-center justify-between gap-4 rounded-md border p-4">
+                  <div className="flex-1">
+                    <div className="font-semibold font-mono text-base">{t.transport}</div>
+                    <div className="flex gap-4 mt-2 text-sm">
+                      <div>
+                        <span className="text-muted-foreground">Latency: </span>
+                        <span className={`font-mono font-medium ${latencyColor}`}>{t.avgLatency.toFixed(0)}ms</span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Success: </span>
+                        <span className={`font-mono font-medium ${successColor}`}>{(t.successRate * 100).toFixed(1)}%</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-mono text-2xl font-bold text-users" data-testid={`text-${t.transport}-users`}>
+                      {t.userCount.toLocaleString()}
+                    </div>
+                    <div className="text-xs text-muted-foreground">users</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
       <div className="grid gap-6 md:grid-cols-2">
         <Card className="border-l-4 border-l-censorship">
           <CardHeader>
-            <CardTitle className="text-base">Regional Need Map</CardTitle>
+            <CardTitle className="text-base">High-Need Regions</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-medium">Iran</div>
-                  <div className="text-xs text-muted-foreground">High demand, low supply</div>
-                </div>
-                <span className="rounded-full bg-censorship/20 px-2 py-0.5 text-xs font-medium text-censorship">
-                  Need: +340
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-medium">China</div>
-                  <div className="text-xs text-muted-foreground">Growing demand</div>
-                </div>
-                <span className="rounded-full bg-users/20 px-2 py-0.5 text-xs font-medium text-users">
-                  Need: +180
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-medium">Russia</div>
-                  <div className="text-xs text-muted-foreground">Moderate demand</div>
-                </div>
-                <span className="rounded-full bg-performance/20 px-2 py-0.5 text-xs font-medium text-performance">
-                  Need: +75
-                </span>
-              </div>
+              {proxyGeoData
+                ?.filter((c) => c.gap < 0)
+                .slice(0, 3)
+                .map((country, idx) => {
+                  const severity = Math.abs(country.gap) > 200 ? "censorship" : Math.abs(country.gap) > 100 ? "users" : "performance";
+                  return (
+                    <div key={idx} className="flex items-center justify-between">
+                      <div>
+                        <div className="font-medium">{country.country}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {country.demandCount} demand, {country.proxyCount} supply
+                        </div>
+                      </div>
+                      <span className={`rounded-full bg-${severity}/20 px-2 py-0.5 text-xs font-medium font-mono text-${severity}`}>
+                        {country.gap}
+                      </span>
+                    </div>
+                  );
+                })}
             </div>
           </CardContent>
         </Card>

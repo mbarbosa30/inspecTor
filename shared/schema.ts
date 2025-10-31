@@ -121,6 +121,22 @@ export interface FilterOptions {
   versions?: string[];
 }
 
+// Annotations Schema
+export const annotations = pgTable("annotations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+  pageId: text("page_id").notNull(),
+  metric: text("metric").notNull(),
+  content: text("content").notNull(),
+  userId: text("user_id"),
+  isPublic: integer("is_public").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertAnnotationSchema = createInsertSchema(annotations).omit({ id: true, timestamp: true, createdAt: true });
+export type InsertAnnotation = z.infer<typeof insertAnnotationSchema>;
+export type Annotation = typeof annotations.$inferSelect;
+
 // Risk Quadrant Data
 export interface RiskQuadrant {
   name: "Censorship" | "Concentration" | "Performance" | "Aging Nodes";

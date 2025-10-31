@@ -2,15 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TrendingDown, TrendingUp, Minus, AlertCircle } from "lucide-react";
 import {
   LineChart,
   Line,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
   Legend,
+  ComposedChart,
 } from "recharts";
 
 export default function Performance() {
@@ -20,6 +24,14 @@ export default function Performance() {
 
   const { data: downloadData } = useQuery<Array<{ timestamp: string; p50: number; p95: number; fileSize: string }>>({
     queryKey: ["/api/performance/download"],
+  });
+
+  const { data: pathInsights } = useQuery<Array<{ hopCount: number; avgLatency: number; successRate: number; sampleSize: number }>>({
+    queryKey: ["/api/performance/path-insights"],
+  });
+
+  const { data: regressions } = useQuery<Array<{ version: string; releaseDate: string; impactScore: number; latencyChange: number; description: string }>>({
+    queryKey: ["/api/performance/regressions"],
   });
 
   if (isLoading) {
@@ -44,6 +56,7 @@ export default function Performance() {
         <TabsList>
           <TabsTrigger value="ttfb" data-testid="tab-ttfb">Time to First Byte</TabsTrigger>
           <TabsTrigger value="download" data-testid="tab-download">Download Time</TabsTrigger>
+          <TabsTrigger value="path" data-testid="tab-path">Path Insights</TabsTrigger>
           <TabsTrigger value="regression" data-testid="tab-regression">Regression Finder</TabsTrigger>
         </TabsList>
 
@@ -195,44 +208,164 @@ export default function Performance() {
           </Card>
         </TabsContent>
 
+        <TabsContent value="path" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Circuit Performance by Hop Count</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Latency and success rates across different path lengths
+              </p>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={400}>
+                <ComposedChart data={pathInsights || []}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                  <XAxis
+                    dataKey="hopCount"
+                    tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
+                    stroke="hsl(var(--muted-foreground))"
+                    label={{ value: "Hop Count", position: "insideBottom", offset: -5 }}
+                  />
+                  <YAxis
+                    yAxisId="left"
+                    tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
+                    stroke="hsl(var(--muted-foreground))"
+                    label={{ value: "Latency (ms)", angle: -90, position: "insideLeft" }}
+                  />
+                  <YAxis
+                    yAxisId="right"
+                    orientation="right"
+                    tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
+                    stroke="hsl(var(--muted-foreground))"
+                    label={{ value: "Success Rate", angle: 90, position: "insideRight" }}
+                    domain={[0.9, 1]}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--popover))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "0.375rem",
+                      fontFamily: "var(--font-mono)",
+                    }}
+                  />
+                  <Legend />
+                  <Bar
+                    yAxisId="left"
+                    dataKey="avgLatency"
+                    fill="hsl(var(--performance))"
+                    name="Avg Latency (ms)"
+                    opacity={0.8}
+                  />
+                  <Line
+                    yAxisId="right"
+                    type="monotone"
+                    dataKey="successRate"
+                    stroke="hsl(var(--capacity))"
+                    strokeWidth={3}
+                    dot={{ r: 5 }}
+                    name="Success Rate"
+                  />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Optimal Path</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="font-mono text-3xl font-bold text-capacity" data-testid="text-optimal-hops">
+                  3 hops
+                </div>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Best latency/reliability balance
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Avg Path Latency</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="font-mono text-3xl font-bold text-performance" data-testid="text-avg-path-latency">
+                  1.7s
+                </div>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Across all circuit lengths
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Long Path Impact</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="font-mono text-3xl font-bold text-censorship" data-testid="text-long-path-impact">
+                  +353%
+                </div>
+                <p className="text-sm text-muted-foreground mt-2">
+                  7-hop vs 3-hop latency increase
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
         <TabsContent value="regression">
           <Card>
             <CardHeader>
               <CardTitle>Regression Finder</CardTitle>
               <p className="text-sm text-muted-foreground">
-                Releases correlated with latency changes
+                Tor releases correlated with performance changes
               </p>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                <div className="rounded-md border p-4">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="font-semibold">0.4.8.10 Release</div>
-                      <div className="text-sm text-muted-foreground">Released 14 days ago</div>
+                {regressions?.map((reg, idx) => {
+                  const isImprovement = reg.impactScore > 0;
+                  const isRegression = reg.impactScore < -2;
+                  const Icon = isImprovement ? TrendingDown : isRegression ? TrendingUp : Minus;
+                  const colorClass = isImprovement 
+                    ? "text-green-500" 
+                    : isRegression 
+                    ? "text-red-500" 
+                    : "text-yellow-500";
+                  const bgClass = isImprovement 
+                    ? "bg-green-500/20" 
+                    : isRegression 
+                    ? "bg-red-500/20" 
+                    : "bg-yellow-500/20";
+                  
+                  return (
+                    <div key={idx} className="rounded-md border p-4" data-testid={`regression-${reg.version}`}>
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <div className="font-semibold font-mono">{reg.version}</div>
+                            <Icon className={`h-4 w-4 ${colorClass}`} />
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            Released {new Date(reg.releaseDate).toLocaleDateString()}
+                          </div>
+                        </div>
+                        <span className={`rounded-full ${bgClass} px-3 py-1 text-sm font-medium font-mono ${colorClass} whitespace-nowrap`}>
+                          {isImprovement ? '+' : ''}{Math.abs(reg.impactScore).toFixed(1)}% {isImprovement ? 'Better' : isRegression ? 'Worse' : 'Impact'}
+                        </span>
+                      </div>
+                      <p className="mt-3 text-sm leading-relaxed">
+                        {reg.description}
+                      </p>
+                      <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                        <AlertCircle className="h-3 w-3" />
+                        <span className="font-mono">
+                          Latency change: {reg.latencyChange > 0 ? '+' : ''}{(reg.latencyChange * 100).toFixed(1)}%
+                        </span>
+                      </div>
                     </div>
-                    <span className="rounded-full bg-green-500/20 px-2 py-0.5 text-xs font-medium text-green-500">
-                      +8% Improvement
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm">
-                    Significant latency reduction observed 2 days after rollout began. p95 TTFB decreased from 2.8s to 2.6s.
-                  </p>
-                </div>
-                <div className="rounded-md border p-4">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="font-semibold">0.4.8.9 Release</div>
-                      <div className="text-sm text-muted-foreground">Released 45 days ago</div>
-                    </div>
-                    <span className="rounded-full bg-yellow-500/20 px-2 py-0.5 text-xs font-medium text-yellow-500">
-                      Minor Impact
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm">
-                    No significant performance change detected during rollout period.
-                  </p>
-                </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>

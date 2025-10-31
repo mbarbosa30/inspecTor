@@ -18,9 +18,16 @@ export default function OnionServices() {
     queryKey: ["/api/onion-descriptors"],
   });
 
+  const { data: reachabilityData } = useQuery<Array<{ timestamp: string; reachabilityPercent: number; avgResponseTime: number }>>({
+    queryKey: ["/api/onion-reachability"],
+  });
+
   const currentDescriptors = descriptorData?.[descriptorData.length - 1]?.count || 0;
   const prevDescriptors = descriptorData?.[descriptorData.length - 8]?.count || 0;
   const trend = ((currentDescriptors - prevDescriptors) / prevDescriptors) * 100;
+  
+  const currentReachability = reachabilityData?.[reachabilityData.length - 1]?.reachabilityPercent || 0;
+  const currentResponseTime = reachabilityData?.[reachabilityData.length - 1]?.avgResponseTime || 0;
 
   if (isLoading) {
     return (
@@ -85,61 +92,108 @@ export default function OnionServices() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Success Rate
+              Reachability
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="font-mono text-3xl font-semibold text-green-500">
-              94.2%
+            <div className="font-mono text-3xl font-semibold text-green-500" data-testid="text-reachability">
+              {(currentReachability * 100).toFixed(1)}%
             </div>
             <p className="text-sm text-muted-foreground mt-2">
-              Descriptor reachability
+              Descriptor success rate
             </p>
           </CardContent>
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Descriptor Count Over Time</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Tracked onion service descriptors
-          </p>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={350}>
-            <LineChart data={descriptorData || []}>
-              <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
-              <XAxis
-                dataKey="timestamp"
-                tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
-                stroke="hsl(var(--muted-foreground))"
-              />
-              <YAxis
-                tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
-                stroke="hsl(var(--muted-foreground))"
-                label={{ value: "Descriptors", angle: -90, position: "insideLeft" }}
-              />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "hsl(var(--popover))",
-                  border: "1px solid hsl(var(--border))",
-                  borderRadius: "0.375rem",
-                  fontFamily: "var(--font-mono)",
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey="count"
-                stroke="hsl(var(--performance))"
-                strokeWidth={2}
-                dot={false}
-                name="Active Descriptors"
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Descriptor Count Over Time</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Tracked onion service descriptors
+            </p>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={descriptorData || []}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                <XAxis
+                  dataKey="timestamp"
+                  tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
+                  stroke="hsl(var(--muted-foreground))"
+                />
+                <YAxis
+                  tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
+                  stroke="hsl(var(--muted-foreground))"
+                  label={{ value: "Descriptors", angle: -90, position: "insideLeft" }}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "hsl(var(--popover))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "0.375rem",
+                    fontFamily: "var(--font-mono)",
+                  }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="count"
+                  stroke="hsl(var(--performance))"
+                  strokeWidth={2}
+                  dot={false}
+                  name="Active Descriptors"
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Descriptor Reachability</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Service availability percentage over time
+            </p>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={reachabilityData || []}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                <XAxis
+                  dataKey="timestamp"
+                  tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
+                  stroke="hsl(var(--muted-foreground))"
+                />
+                <YAxis
+                  tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
+                  stroke="hsl(var(--muted-foreground))"
+                  label={{ value: "Reachability %", angle: -90, position: "insideLeft" }}
+                  domain={[0.9, 1]}
+                  tickFormatter={(val) => `${(val * 100).toFixed(0)}%`}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "hsl(var(--popover))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "0.375rem",
+                    fontFamily: "var(--font-mono)",
+                  }}
+                  formatter={(value: number) => [`${(value * 100).toFixed(2)}%`, "Reachability"]}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="reachabilityPercent"
+                  stroke="hsl(var(--capacity))"
+                  strokeWidth={2}
+                  dot={false}
+                  name="Reachability"
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Alert>

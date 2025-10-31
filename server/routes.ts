@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { insertAnnotationSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Network Metrics
@@ -168,6 +169,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(data);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch snowflake metrics" });
+    }
+  });
+
+  // Annotations
+  app.get("/api/annotations", async (req, res) => {
+    try {
+      const pageId = req.query.pageId as string | undefined;
+      const annotations = await storage.getAllAnnotations(pageId);
+      res.json(annotations);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch annotations" });
+    }
+  });
+
+  app.get("/api/annotations/:id", async (req, res) => {
+    try {
+      const annotation = await storage.getAnnotationById(req.params.id);
+      if (!annotation) {
+        return res.status(404).json({ error: "Annotation not found" });
+      }
+      res.json(annotation);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch annotation" });
+    }
+  });
+
+  app.post("/api/annotations", async (req, res) => {
+    try {
+      const validation = insertAnnotationSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({ error: "Invalid annotation data", details: validation.error });
+      }
+      const annotation = await storage.createAnnotation(validation.data);
+      res.status(201).json(annotation);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create annotation" });
+    }
+  });
+
+  app.delete("/api/annotations/:id", async (req, res) => {
+    try {
+      await storage.deleteAnnotation(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete annotation" });
+    }
+  });
+
+  // Path Insights
+  app.get("/api/performance/path-insights", async (_req, res) => {
+    try {
+      const data = await storage.getPathInsights();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch path insights" });
+    }
+  });
+
+  // Regression Events
+  app.get("/api/performance/regressions", async (_req, res) => {
+    try {
+      const data = await storage.getRegressionEvents();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch regression events" });
+    }
+  });
+
+  // Onion Services - Reachability
+  app.get("/api/onion-reachability", async (_req, res) => {
+    try {
+      const data = await storage.getOnionReachability();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch onion reachability" });
+    }
+  });
+
+  // Snowflake - Proxy Geographic Data
+  app.get("/api/proxy-geographic", async (_req, res) => {
+    try {
+      const data = await storage.getProxyGeographicData();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch proxy geographic data" });
+    }
+  });
+
+  // Transport Performance
+  app.get("/api/transport-performance", async (_req, res) => {
+    try {
+      const data = await storage.getTransportPerformance();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch transport performance" });
     }
   });
 
