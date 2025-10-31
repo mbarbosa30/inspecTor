@@ -1,4 +1,4 @@
-# ExpecTor - Design Guidelines
+# InspecTor - Design Guidelines
 
 ## Design Approach
 **Design System**: Material Design with data visualization focus (information-dense, enterprise-grade analytics)
