@@ -1,7 +1,7 @@
-# The Tor Atlas
+# ExpecTor
 
 ## Overview
-The Tor Atlas is a sophisticated data visualization dashboard for monitoring and analyzing Tor network health. Built with React, TypeScript, Express, and Recharts, it provides network operators and researchers with real-time insights into network capacity, user distribution, censorship events, relay diversity, and performance metrics.
+ExpecTor is a sophisticated data visualization dashboard for monitoring and analyzing Tor network health. Built with React, TypeScript, Express, and Recharts, it provides network operators and researchers with real-time insights into network capacity, user distribution, censorship events, relay diversity, and performance metrics.
 
 **Status:** Production-ready MVP completed October 31, 2025
 
