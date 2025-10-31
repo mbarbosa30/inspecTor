@@ -5,6 +5,7 @@ import { HealthScoreGauge } from "@/components/health-score-gauge";
 import { RiskRadar } from "@/components/risk-radar";
 import { DiversityGauge } from "@/components/diversity-gauge";
 import { ModeSwitcher, type Mode } from "@/components/mode-switcher";
+import { ExplainerCard } from "@/components/explainer-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -284,56 +285,173 @@ export default function NetworkHealth() {
 
       {mode === "explain" && (
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Network Capacity Trends</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-6 lg:grid-cols-[3fr,2fr]">
+          <p className="text-sm text-muted-foreground">
+            Educational guides for understanding key Tor network metrics and what they reveal about network health.
+          </p>
+
+          <ExplainerCard
+            title="Composite Health Score"
+            concept="Network Vitality"
+            conceptColor="capacity"
+            chart={
               <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={capacityData || []}>
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
-                    <XAxis
-                      dataKey="timestamp"
-                      tick={{ fontSize: 12 }}
-                      stroke="hsl(var(--muted-foreground))"
-                    />
-                    <YAxis tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" />
-                    <Tooltip />
-                    <Line
-                      type="monotone"
-                      dataKey="advertised"
-                      stroke="hsl(var(--capacity))"
-                      strokeWidth={2}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                <HealthScoreGauge score={healthScore?.compositeScore || 0} />
               </div>
-              <div className="space-y-3">
-                <div>
-                  <h4 className="font-semibold mb-1">What changed</h4>
-                  <p className="text-sm text-muted-foreground">
-                    Exit capacity increased by 12% over the past week, primarily driven by new
-                    operators in Western Europe.
-                  </p>
+            }
+            whatItMeans="The health score combines five weighted metrics: relay count (20%), exit capacity (30%), bridge availability (15%), diversity (20%), and performance (15%) into a single 0-100 score indicating overall network condition."
+            whyItMatters="A high score (80+) signals that the network has sufficient capacity, geographic diversity, and operational reliability to handle current demand securely. Scores below 70 indicate systemic issues requiring attention."
+            howToInterpret="Green (80-100): Network operating optimally. Yellow (60-80): Monitor specific components closely. Red (<60): Critical intervention needed. Track trends over weeks—gradual decline more concerning than single-day dips."
+            warnings={[
+              "Sudden 10+ point drops may signal relay churn or censorship events",
+              "Sustained scores below 70 indicate structural network problems",
+              "Component scores can be healthy while composite is low—check breakdown"
+            ]}
+          />
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <ExplainerCard
+              title="Network Diversity"
+              concept="Decentralization Metrics"
+              conceptColor="performance"
+              chart={
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <DiversityGauge
+                    title="Country Entropy"
+                    value={diversity?.countryEntropy || 0}
+                    maxValue={8}
+                  />
+                  <DiversityGauge
+                    title="Gini Coefficient"
+                    value={diversity?.giniCoefficient || 0}
+                    maxValue={1}
+                  />
                 </div>
-                <div>
-                  <h4 className="font-semibold mb-1">Why it changed</h4>
-                  <p className="text-sm text-muted-foreground">
-                    Recent operator recruitment campaign and streamlined setup documentation led to
-                    5 new high-capacity exits joining the network.
-                  </p>
+              }
+              whatItMeans="Entropy measures relay distribution across operators using H = -Σ p_i log p_i (max ~8 for perfect distribution). Gini coefficient (0-1) measures bandwidth concentration, adapted from wealth inequality."
+              whyItMatters="High diversity (entropy >5, Gini <0.6) prevents single points of failure. Low diversity allows individual operators or ASNs to observe significant traffic portions, compromising anonymity."
+              howToInterpret="Entropy >6 with Gini <0.5 is ideal. Entropy declining by 0.3+ or Gini rising 0.1+ over 30 days signals consolidation risks. Monitor family/ASN concentration separately."
+              warnings={[
+                "Top 5 operators controlling >40% bandwidth enables traffic analysis",
+                "Geographic diversity matters—entropy can be high while all in one country",
+                "Sudden diversity drops often precede surveillance revelations"
+              ]}
+            />
+
+            <ExplainerCard
+              title="Risk Assessment"
+              concept="Multi-Dimensional Threat Analysis"
+              conceptColor="censorship"
+              chart={
+                <div className="h-64">
+                  <RiskRadar quadrants={riskQuadrants || []} />
                 </div>
-                <div>
-                  <h4 className="font-semibold mb-1">What to watch next</h4>
-                  <p className="text-sm text-muted-foreground">
-                    Monitor uptime of new relays over next 30 days. Early churn patterns may
-                    indicate configuration issues.
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              }
+              whatItMeans="Four-dimensional risk analysis plotting Censorship, Capacity, Performance, and Diversity on a radar chart. Each dimension scored 0-100; lower scores indicate higher risk."
+              whyItMatters="Identifies which network aspects face immediate threats. A single low-scoring dimension can compromise the entire network even if others are healthy. Guides resource allocation and operator recruitment."
+              howToInterpret="Balanced quadrants (all >70) ideal. Large variance (>30 points) between dimensions suggests uneven development. Censorship score <50 with high capacity still fails users who can't connect."
+              warnings={[
+                "Censorship score declining while others rise means users can't access capacity",
+                "Performance problems persist even with ample capacity if diversity is low",
+                "All scores declining simultaneously indicates network-wide crisis"
+              ]}
+            />
+          </div>
+
+          <ExplainerCard
+            title="Capacity vs Demand Trends"
+            concept="Supply & Demand Balance"
+            conceptColor="users"
+            chart={
+              <ResponsiveContainer width="100%" height={300}>
+                <AreaChart data={capacityData || []}>
+                  <defs>
+                    <linearGradient id="capacityGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--capacity))" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="hsl(var(--capacity))" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="demandGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--users))" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="hsl(var(--users))" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                  <XAxis
+                    dataKey="timestamp"
+                    tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
+                    stroke="hsl(var(--muted-foreground))"
+                  />
+                  <YAxis
+                    tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
+                    stroke="hsl(var(--muted-foreground))"
+                    label={{ value: "GB/s", angle: -90, position: "insideLeft" }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--popover))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "0.375rem",
+                      fontFamily: "var(--font-mono)",
+                    }}
+                  />
+                  <Legend />
+                  <Area
+                    type="monotone"
+                    dataKey="advertised"
+                    stroke="hsl(var(--capacity))"
+                    fill="url(#capacityGradient)"
+                    strokeWidth={2}
+                    name="Advertised Capacity"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="demand"
+                    stroke="hsl(var(--users))"
+                    fill="url(#demandGradient)"
+                    strokeWidth={2}
+                    name="Estimated Demand"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            }
+            whatItMeans="Time series comparing advertised relay bandwidth (supply) against estimated concurrent user circuits (demand). Gaps reveal whether the network can handle current load."
+            whyItMatters="When demand exceeds capacity, users experience connection failures and slowdowns. Persistent oversupply wastes resources. Optimal is 15-25% overhead—enough for spikes without waste."
+            howToInterpret="Demand crossing 80% of capacity triggers slow-downs. Seasonal patterns are normal (higher evenings/weekends). Parallel growth is healthy; diverging lines signal imbalance."
+            warnings={[
+              "Demand spikes from censorship events can outpace capacity by 50%+",
+              "Capacity drops from relay churn can't be replaced immediately",
+              "User growth without capacity growth leads to degraded experience"
+            ]}
+          />
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <ExplainerCard
+              title="Relay & Exit Count"
+              concept="Network Node Inventory"
+              conceptColor="capacity"
+              whatItMeans="Total operational relays comprise guard, middle, and exit nodes. Exit count specifically tracks nodes willing to forward traffic to the internet—the network's most critical bottleneck."
+              whyItMatters="Each relay adds bandwidth and routing diversity. Exit nodes face legal/abuse challenges, making their count disproportionately important. A 1000-relay network with 50 exits differs fundamentally from one with 500 exits."
+              howToInterpret="Relay growth of 2-5% monthly is healthy. Exit:Total ratio should exceed 10%. Sudden 5%+ drops warrant investigation. Geographic distribution matters more than raw count."
+              warnings={[
+                "Exit churn above 15%/month suggests operator burnout or policy issues",
+                "Concentration in a single ASN creates censorship vulnerability",
+                "Rapid growth without diversity can indicate botnet infiltration"
+              ]}
+            />
+
+            <ExplainerCard
+              title="Guard & Exit Capacity"
+              concept="Bandwidth Throughput"
+              conceptColor="capacity"
+              whatItMeans="Advertised bandwidth from guard relays (first hop) and exit relays (final hop) measured in GB/s. Guards handle all circuit establishment; exits handle all external traffic."
+              whyItMatters="Capacity determines how many circuits the network can support simultaneously. Imbalance between guard/exit capacity creates bottlenecks. Users experience slowdowns when demand exceeds capacity."
+              howToInterpret="Exit capacity should be 30-40% of guard capacity (3:1 ratio). Utilization above 80% of advertised capacity suggests congestion. Growth should track user growth—lag indicates future problems."
+              warnings={[
+                "Exit capacity below 100 GB/s with 2M+ users causes severe slowdowns",
+                "Single operators controlling >10% of exit capacity creates censorship risk",
+                "Advertised vs. observed capacity gaps indicate relay misconfiguration"
+              ]}
+            />
+          </div>
         </div>
       )}
 
