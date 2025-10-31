@@ -428,6 +428,34 @@ export default function NetworkHealth() {
               title="Relay & Exit Count"
               concept="Network Node Inventory"
               conceptColor="capacity"
+              chart={
+                <div className="h-48 flex items-end justify-around gap-4">
+                  <div className="flex flex-col items-center gap-2 flex-1">
+                    <div className="w-full bg-capacity/20 rounded-t-md flex flex-col justify-end" style={{ height: '100%' }}>
+                      <div className="bg-capacity rounded-t-md flex items-center justify-center text-white font-mono font-bold text-lg" style={{ height: `${Math.min(100, ((metrics?.relayCount || 0) / 100))}%` }}>
+                        {metrics?.relayCount || 0}
+                      </div>
+                    </div>
+                    <span className="text-xs text-muted-foreground">Total Relays</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-2 flex-1">
+                    <div className="w-full bg-capacity/20 rounded-t-md flex flex-col justify-end" style={{ height: '100%' }}>
+                      <div className="bg-capacity/60 rounded-t-md flex items-center justify-center text-white font-mono font-bold text-lg" style={{ height: `${Math.min(100, ((metrics?.exitCount || 0) / (metrics?.relayCount || 1)) * 100)}%` }}>
+                        {metrics?.exitCount || 0}
+                      </div>
+                    </div>
+                    <span className="text-xs text-muted-foreground">Exit Nodes</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-2 flex-1">
+                    <div className="w-full bg-users/20 rounded-t-md flex flex-col justify-end" style={{ height: '100%' }}>
+                      <div className="bg-users rounded-t-md flex items-center justify-center text-white font-mono font-bold text-sm" style={{ height: `${Math.min(100, ((metrics?.exitCount || 0) / (metrics?.relayCount || 1)) * 100)}%` }}>
+                        {((metrics?.exitCount || 0) / (metrics?.relayCount || 1) * 100).toFixed(1)}%
+                      </div>
+                    </div>
+                    <span className="text-xs text-muted-foreground">Exit Ratio</span>
+                  </div>
+                </div>
+              }
               whatItMeans="Total operational relays comprise guard, middle, and exit nodes. Exit count specifically tracks nodes willing to forward traffic to the internet—the network's most critical bottleneck."
               whyItMatters="Each relay adds bandwidth and routing diversity. Exit nodes face legal/abuse challenges, making their count disproportionately important. A 1000-relay network with 50 exits differs fundamentally from one with 500 exits."
               howToInterpret="Relay growth of 2-5% monthly is healthy. Exit:Total ratio should exceed 10%. Sudden 5%+ drops warrant investigation. Geographic distribution matters more than raw count."
@@ -442,6 +470,42 @@ export default function NetworkHealth() {
               title="Guard & Exit Capacity"
               concept="Bandwidth Throughput"
               conceptColor="capacity"
+              chart={
+                (() => {
+                  const guardCap = metrics?.guardCapacity || 0;
+                  const exitCap = healthScore?.exitCapacity || 0;
+                  const maxHeight = 160;
+                  const baselineCapacity = 100;
+                  
+                  const guardHeight = Math.max(40, Math.min(maxHeight, (guardCap / baselineCapacity) * maxHeight));
+                  const exitHeight = Math.max(40, Math.min(maxHeight, (exitCap / baselineCapacity) * maxHeight));
+                  const ratioPercent = guardCap > 0 ? ((exitCap / guardCap) * 100) : 0;
+                  const ratioHeight = Math.max(40, (ratioPercent / 100) * maxHeight);
+                  
+                  return (
+                    <div className="h-48 flex items-end justify-around gap-4">
+                      <div className="flex flex-col items-center gap-2 flex-1">
+                        <div className="w-full rounded-t-md flex items-center justify-center text-white font-mono font-bold text-lg bg-capacity" style={{ height: `${guardHeight}px` }}>
+                          {guardCap.toFixed(2)}
+                        </div>
+                        <span className="text-xs text-muted-foreground">Guard Capacity (GB/s)</span>
+                      </div>
+                      <div className="flex flex-col items-center gap-2 flex-1">
+                        <div className="w-full rounded-t-md flex items-center justify-center text-white font-mono font-bold text-lg bg-performance" style={{ height: `${exitHeight}px` }}>
+                          {exitCap.toFixed(2)}
+                        </div>
+                        <span className="text-xs text-muted-foreground">Exit Capacity</span>
+                      </div>
+                      <div className="flex flex-col items-center gap-2 flex-1">
+                        <div className="w-full rounded-t-md flex items-center justify-center text-white font-mono font-bold text-sm bg-users" style={{ height: `${ratioHeight}px` }}>
+                          {ratioPercent.toFixed(1)}%
+                        </div>
+                        <span className="text-xs text-muted-foreground">Exit:Guard Ratio</span>
+                      </div>
+                    </div>
+                  );
+                })()
+              }
               whatItMeans="Advertised bandwidth from guard relays (first hop) and exit relays (final hop) measured in GB/s. Guards handle all circuit establishment; exits handle all external traffic."
               whyItMatters="Capacity determines how many circuits the network can support simultaneously. Imbalance between guard/exit capacity creates bottlenecks. Users experience slowdowns when demand exceeds capacity."
               howToInterpret="Exit capacity should be 30-40% of guard capacity (3:1 ratio). Utilization above 80% of advertised capacity suggests congestion. Growth should track user growth—lag indicates future problems."
@@ -456,14 +520,190 @@ export default function NetworkHealth() {
       )}
 
       {mode === "investigate" && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Data Explorer</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Navigate to the Investigate page for advanced filtering and analysis
-            </p>
-          </CardHeader>
-        </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <CardTitle>Data Explorer</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4 md:grid-cols-3">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground mb-2 block">Metric Type</label>
+                  <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" data-testid="select-metric-type">
+                    <option value="capacity">Capacity Metrics</option>
+                    <option value="performance">Performance Metrics</option>
+                    <option value="diversity">Diversity Metrics</option>
+                    <option value="censorship">Censorship Events</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground mb-2 block">Time Range</label>
+                  <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" data-testid="select-time-range">
+                    <option value="7">Last 7 Days</option>
+                    <option value="14">Last 14 Days</option>
+                    <option value="30">Last 30 Days</option>
+                    <option value="90">Last 90 Days</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground mb-2 block">Aggregation</label>
+                  <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" data-testid="select-aggregation">
+                    <option value="daily">Daily Average</option>
+                    <option value="weekly">Weekly Average</option>
+                    <option value="raw">Raw Data</option>
+                  </select>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2">
+                <CardTitle>Network Capacity Trend</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={250}>
+                  <LineChart data={capacityData || []}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                    <XAxis
+                      dataKey="timestamp"
+                      tick={{ fontSize: 11, fontFamily: "var(--font-mono)" }}
+                      stroke="hsl(var(--muted-foreground))"
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11, fontFamily: "var(--font-mono)" }}
+                      stroke="hsl(var(--muted-foreground))"
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--popover))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: "0.375rem",
+                        fontFamily: "var(--font-mono)",
+                      }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="advertised"
+                      stroke="hsl(var(--capacity))"
+                      strokeWidth={2}
+                      dot={false}
+                      name="Advertised"
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="observed"
+                      stroke="hsl(var(--performance))"
+                      strokeWidth={2}
+                      dot={false}
+                      name="Observed"
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2">
+                <CardTitle>Summary Statistics</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <div className="text-xs text-muted-foreground mb-1">Avg Capacity</div>
+                      <div className="font-mono text-lg font-semibold" data-testid="text-avg-capacity">
+                        {capacityData && capacityData.length > 0 ? ((capacityData.reduce((sum, d) => sum + d.advertised, 0) / capacityData.length).toFixed(2)) : "0.00"} GB/s
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground mb-1">Peak Capacity</div>
+                      <div className="font-mono text-lg font-semibold" data-testid="text-peak-capacity">
+                        {Math.max(...(capacityData?.map(d => d.advertised) || [0])).toFixed(2)} GB/s
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground mb-1">Avg Demand</div>
+                      <div className="font-mono text-lg font-semibold" data-testid="text-avg-demand">
+                        {capacityData && capacityData.length > 0 ? ((capacityData.reduce((sum, d) => sum + d.demand, 0) / capacityData.length).toFixed(2)) : "0.00"} GB/s
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-muted-foreground mb-1">Utilization</div>
+                      <div className="font-mono text-lg font-semibold" data-testid="text-utilization">
+                        {capacityData && capacityData.length > 0 ? ((capacityData.reduce((sum, d) => sum + d.demand, 0) / capacityData.reduce((sum, d) => sum + d.advertised, 0)) * 100).toFixed(2) : "0.00"}%
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="pt-2 border-t">
+                    <div className="text-xs text-muted-foreground mb-2">Data Points</div>
+                    <div className="font-mono text-sm">{capacityData?.length || 0} measurements</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2">
+              <CardTitle>Network Health Over Time</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <AreaChart data={capacityData || []}>
+                  <defs>
+                    <linearGradient id="capacityInvestigateGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--capacity))" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="hsl(var(--capacity))" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="demandInvestigateGradient" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--users))" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="hsl(var(--users))" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
+                  <XAxis
+                    dataKey="timestamp"
+                    tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
+                    stroke="hsl(var(--muted-foreground))"
+                  />
+                  <YAxis
+                    tick={{ fontSize: 12, fontFamily: "var(--font-mono)" }}
+                    stroke="hsl(var(--muted-foreground))"
+                    label={{ value: "GB/s", angle: -90, position: "insideLeft" }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: "hsl(var(--popover))",
+                      border: "1px solid hsl(var(--border))",
+                      borderRadius: "0.375rem",
+                      fontFamily: "var(--font-mono)",
+                    }}
+                  />
+                  <Legend />
+                  <Area
+                    type="monotone"
+                    dataKey="advertised"
+                    stroke="hsl(var(--capacity))"
+                    fill="url(#capacityInvestigateGradient)"
+                    strokeWidth={2}
+                    name="Advertised Capacity"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="demand"
+                    stroke="hsl(var(--users))"
+                    fill="url(#demandInvestigateGradient)"
+                    strokeWidth={2}
+                    name="Estimated Demand"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       {mode === "act" && (

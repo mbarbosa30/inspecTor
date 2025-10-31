@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -43,6 +43,12 @@ export default function RelaysBridges() {
       relay.fingerprint.toLowerCase().includes(searchTerm.toLowerCase()) ||
       relay.country.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  useEffect(() => {
+    if (relays && relays.length > 0 && !selectedRelay) {
+      setSelectedRelay(relays[0]);
+    }
+  }, [relays, selectedRelay]);
 
   if (isLoading) {
     return (
