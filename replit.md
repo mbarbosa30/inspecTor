@@ -33,7 +33,8 @@ The Tor Atlas is a sophisticated data visualization dashboard for monitoring and
 
 ### Backend (`server/`)
 - **Framework**: Express with TypeScript
-- **Storage**: In-memory storage with seeded realistic data
+- **Database**: PostgreSQL with Drizzle ORM for type-safe persistence
+- **Storage**: PostgresStorage class with automatic database seeding on first run
 - **Data Generation**: Statistical calculations including entropy, Gini coefficient, anomaly detection
 - **API**: RESTful endpoints for all network metrics
 
@@ -103,7 +104,18 @@ The Tor Atlas is a sophisticated data visualization dashboard for monitoring and
 
 ## Recent Changes
 
-### October 31, 2025 - Enhanced Features & Formatting
+### October 31, 2025 - PostgreSQL Migration & Production Readiness
+- ✅ **Database Migration**: Migrated from in-memory storage to PostgreSQL with Drizzle ORM
+  - Created 11 time-series tables for persistent data storage
+  - Implemented PostgresStorage class with type-safe Drizzle queries
+  - Automatic database seeding on first server run
+  - Data persists across server restarts
+  - Production-ready with proper indexing and timestamps
+- ✅ **Formatting Fix**: Fixed health score gauge to display max 2 decimal places
+  - Updated HealthScoreGauge component to format all numeric values
+  - Verified formatting across all pages via end-to-end testing
+
+### October 31, 2025 - Enhanced Features & Formatting (Earlier)
 - ✅ **Numeric Formatting**: All values capped at maximum 2 decimal places for consistency
 - ✅ **Layout Improvements**: Added gap-2 spacing to all card headers with justify-between
 - ✅ **Data Safety**: Protected trend calculations from division-by-zero (prevents Infinity/NaN)

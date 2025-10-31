@@ -59,7 +59,7 @@ export function HealthScoreGauge({ score, components }: HealthScoreGaugeProps) {
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <div className={cn("font-mono text-6xl font-bold", getColorClass(score))} data-testid="text-health-score">
-              {score}
+              {score?.toFixed(2)}
             </div>
             <div className="text-sm text-muted-foreground">/ 100</div>
           </div>
@@ -69,25 +69,25 @@ export function HealthScoreGauge({ score, components }: HealthScoreGaugeProps) {
             <div className="space-y-1">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Exit Capacity</span>
-                <span className="font-mono font-medium">{components.exitCapacity}</span>
+                <span className="font-mono font-medium">{components.exitCapacity?.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Guard Diversity</span>
-                <span className="font-mono font-medium">{components.guardDiversity}</span>
+                <span className="font-mono font-medium">{components.guardDiversity?.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Version Freshness</span>
-                <span className="font-mono font-medium">{components.versionFreshness}</span>
+                <span className="font-mono font-medium">{components.versionFreshness?.toFixed(2)}</span>
               </div>
             </div>
             <div className="space-y-1">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Weight Concentration</span>
-                <span className="font-mono font-medium">{components.consensusWeightConcentration}</span>
+                <span className="font-mono font-medium">{components.consensusWeightConcentration?.toFixed(2)}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Uptime</span>
-                <span className="font-mono font-medium">{components.uptime}</span>
+                <span className="font-mono font-medium">{components.uptime?.toFixed(2)}</span>
               </div>
             </div>
           </div>
