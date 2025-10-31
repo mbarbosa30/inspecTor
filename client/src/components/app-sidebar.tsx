@@ -1,0 +1,72 @@
+import {
+  Activity,
+  Users,
+  Shield,
+  Gauge,
+  Globe,
+  Snowflake,
+} from "lucide-react";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarHeader,
+} from "@/components/ui/sidebar";
+import { Link, useLocation } from "wouter";
+
+const pages = [
+  { title: "Network Health", url: "/", icon: Activity },
+  { title: "Users & Censorship", url: "/users-censorship", icon: Users },
+  { title: "Relays & Bridges", url: "/relays-bridges", icon: Shield },
+  { title: "Performance", url: "/performance", icon: Gauge },
+  { title: "Onion Services", url: "/onion-services", icon: Globe },
+  { title: "Snowflake & PTs", url: "/snowflake", icon: Snowflake },
+];
+
+export function AppSidebar() {
+  const [location] = useLocation();
+
+  return (
+    <Sidebar>
+      <SidebarHeader className="p-6 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary">
+            <Activity className="h-5 w-5 text-primary-foreground" />
+          </div>
+          <div>
+            <h1 className="text-lg font-semibold">Tor Atlas</h1>
+            <p className="text-xs text-muted-foreground">Network Dashboard</p>
+          </div>
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Pages</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {pages.map((page) => (
+                <SidebarMenuItem key={page.title}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={location === page.url}
+                    data-testid={`link-${page.title.toLowerCase().replace(/\s+/g, "-")}`}
+                  >
+                    <Link href={page.url}>
+                      <page.icon className="h-4 w-4" />
+                      <span>{page.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+  );
+}
