@@ -1,0 +1,132 @@
+love this. here’s a **clean, high-signal dashboard concept** that makes Tor’s data feel inevitable, useful—and a little bit poetic.
+
+# The Tor Atlas: a dashboard that thinks
+
+## 1) Four modes (one UI, four mindsets)
+
+* **Pulse** — today’s state of the network in 30 seconds
+  Tiny cards, big meaning: relays, exits, guard capacity, bridge users, p95 latency, version rollout, “censorship alerts” count. Each card has a tap-to-expand micro-explanation and a “why this matters.”
+
+* **Explain** — the story behind the numbers
+  Scrollable “explainers” that pair a chart with one paragraph: users vs. expected, transport adoption, exit capacity health, Snowflake supply/demand, Onion service activity. Every explainer answers: *what changed, why it changed, what to watch next.*
+
+* **Investigate** — data lab without the PhD
+  Faceted explorer: Country × Transport × Time × Role (Exit/Guard/Middle) × ASN × Version. Add series as chips, compare baselines, pin anomalies, export the exact query (reproducibility by design).
+
+* **Act** — turn insights into ops
+  Playbooks next to charts: “Add bridge capacity in regions with >20% user-shortfall,” “Encourage upgrade to 0.X.Y—guard churn rising,” “Recruit Snowflake proxies—conversion gap detected.” Links to operator docs, community calls, and issue templates.
+
+---
+
+## 2) The six pages (minimal, complete)
+
+### A) Network Health (one glance)
+
+* **Composite Health Score** (0–100): weighted blend of exit capacity, guard diversity, version freshness, consensus weight concentration, uptime.
+* **Capacity vs. Demand**: stacked area (advertised/observed bandwidth) vs. estimated user load.
+* **Diversity Tiles**: country/ASN/version entropy gauges (higher = healthier).
+* **Risk Radar**: four quadrants—Censorship, Concentration, Performance, Aging Nodes—colored by severity.
+
+### B) Users & Censorship
+
+* **Users vs. Expected**: country heatmap calendar using confidence bands; cells pop red/blue for blocking/unblocking signatures.
+* **Transport Adoption**: obfs4 / moat / snowflake over time; “time-to-recover” after a block event.
+* **Signal Quality**: show the `frac`/coverage and error bars so people don’t overclaim.
+
+### C) Relays & Bridges
+
+* **Operator Lens**: families, contact strings, uptime streaks, OS/version distribution.
+* **Exit Capacity Health**: p50/p90 of observed bandwidth, sudden retirements, churn velocity.
+* **Bridge Dynamics**: requests → assignments → active users funnel; by distributor and transport.
+
+### D) Performance (OnionPerf/Torperf)
+
+* **p50/p95 TTFB & total download time** per vantage and file size.
+* **Regression Finder**: highlight releases correlated with latency changes; “rollout vs. QoS” overlay.
+* **Path Insight (privacy-safe)**: guard build time & failure modes trendlines.
+
+### E) Onion Services
+
+* **Descriptors & Reachability**: counts, fetch failures, trend turning points.
+* **Operator Tips**: when to rotate, mitigate reachability dips.
+
+### F) Snowflake & PTs
+
+* **Proxies Online vs. Sessions**: utilization gap = recruitment target.
+* **Regional Need Map**: where PT usage outstrips supply; “start a proxy” CTA.
+
+---
+
+## 3) “Beautiful math” that serves the mission
+
+* **Anomaly Score (A-score)**
+  (A_t = \frac{|y_t - \mu_t|}{\sigma_t}) where (\mu_t,\sigma_t) come from STL-decomposition residuals on users/latency. High A-score = likely blocking or incident. Display as subtle halos around points—not scary spikes.
+
+* **Diversity Entropy**
+  (H = -\sum p_i \log p_i) over country, ASN, version. Healthier networks have higher entropy. Show trend and “distance to last peak.”
+
+* **Concentration Index (Gini / HHI)**
+  Is consensus weight pooling into few operators or ASNs? A single number with context (“top 10 hold 42%”).
+
+* **Changepoints**
+  Bayesian changepoint markers on time series (users, exits, latency) with tiny, human captions: “Likely DPI rollout,” “Exit churn after upgrade.”
+
+* **Expected vs. Observed Forecast**
+  Prophet-style or TBATS forecasts with prediction intervals—used to color tiles *only where the model is confident*.
+
+Each formula is tucked behind a “math” toggle—transparent, humble, reproducible.
+
+---
+
+## 4) Interaction patterns (how it stays minimal)
+
+* **Everything is a chip**: country=IR, transport=obfs4, role=Exit, size=50MB are chips you can add/remove.
+* **Focus mode**: press “F” to hide chrome and read the graph like a poster.
+* **Compare**: drag one series onto another to see relative delta and lag.
+* **Annotate**: add a note tied to a timestamp; notes are CC0 and appear as gray dots (journalists and researchers can cite).
+* **Reproduce**: every chart has a “Show query” button that reveals the exact CSV/Onionoo params.
+
+---
+
+## 5) Designed for three audiences (same data, different verbs)
+
+* **Operators** → *stabilize*
+  Alerts for version stragglers, exit retirements, and bandwidth dips; quick “help wanted” links.
+
+* **Researchers** → *explain*
+  Download tidy CSV, see uncertainty, get methods. One-click notebook stub (Python/R) with the query baked in.
+
+* **Advocates/Journalists** → *tell the story*
+  Censorship calendars, human text snippets, and safe shareable images. Clear disclaimers on estimation.
+
+---
+
+## 6) How it unlocks Tor’s potential
+
+* **From raw stats to stewardship**: health score + playbooks make it easy to *act* (add bridges, recruit Snowflakes, nudge upgrades).
+* **From anecdotes to evidence**: anomaly tiles + notes create a public memory of blocking/unblocking, useful for policy and outreach.
+* **From central ops to community ops**: regional “need vs. supply” nudges volunteers exactly where they matter.
+* **From hidden complexity to beautiful clarity**: entropy/diversity/HHI turn abstract resilience into one glance—and a goal to beat.
+
+---
+
+## 7) Visual language (quiet, confident)
+
+* Background: near-black or warm white.
+* Palette: one accent hue per concept (capacity = teal, users = amber, performance = violet, censorship = red).
+* Typography: mono for numbers, humanist for text.
+* Motion: only on state change (soft 150ms). No spinning charts.
+* Accessibility: all insights readable without color; tooltips with full values and uncertainty.
+
+---
+
+## 8) Roadmap (tight, actionable)
+
+1. **MVP (2–3 weeks)**: Pulse, Health Score, Users vs. Expected, Exit Health, basic Investigate.
+2. **v0.2**: Snowflake & PT page, notes/annotations, shareable permalinks.
+3. **v0.3**: Regression Finder, Operator Playbooks, alert webhooks.
+4. **v1.0**: Community leaderboard for helpful actions (bridges added, proxies recruited), with privacy-safe proofs.
+
+---
+
+want me to turn this into a wireframed layout (sections + component specs) or give you a starter schema + ETL stubs for the Health Score, Anomaly Score, and Diversity Entropy?
