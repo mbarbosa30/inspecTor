@@ -24,7 +24,7 @@ export default function OnionServices() {
 
   const currentDescriptors = descriptorData?.[descriptorData.length - 1]?.count || 0;
   const prevDescriptors = descriptorData?.[descriptorData.length - 8]?.count || 0;
-  const trend = ((currentDescriptors - prevDescriptors) / prevDescriptors) * 100;
+  const trend = prevDescriptors > 0 ? ((currentDescriptors - prevDescriptors) / prevDescriptors) * 100 : 0;
   
   const currentReachability = reachabilityData?.[reachabilityData.length - 1]?.reachabilityPercent || 0;
   const currentResponseTime = reachabilityData?.[reachabilityData.length - 1]?.avgResponseTime || 0;
@@ -49,7 +49,7 @@ export default function OnionServices() {
 
       <div className="grid gap-6 md:grid-cols-3">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Active Descriptors
             </CardTitle>
@@ -64,16 +64,21 @@ export default function OnionServices() {
               {currentDescriptors.toLocaleString()}
             </div>
             <p className="text-sm text-muted-foreground mt-2">
-              <span className={trend > 0 ? "text-green-500" : "text-red-500"}>
-                {trend > 0 ? "+" : ""}{trend.toFixed(1)}%
-              </span>{" "}
-              from last week
+              {isFinite(trend) && (
+                <>
+                  <span className={trend > 0 ? "text-green-500" : trend < 0 ? "text-red-500" : "text-muted-foreground"}>
+                    {trend > 0 ? "+" : ""}{trend.toFixed(1)}%
+                  </span>{" "}
+                  from last week
+                </>
+              )}
+              {!isFinite(trend) && "Baseline week"}
             </p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Fetch Failures
             </CardTitle>
@@ -90,14 +95,14 @@ export default function OnionServices() {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Reachability
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="font-mono text-3xl font-semibold text-green-500" data-testid="text-reachability">
-              {(currentReachability * 100).toFixed(1)}%
+              {(currentReachability * 100).toFixed(2)}%
             </div>
             <p className="text-sm text-muted-foreground mt-2">
               Descriptor success rate

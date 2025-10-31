@@ -258,13 +258,13 @@ export default function NetworkHealth() {
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Concentration Index</span>
                       <span className="font-mono font-medium">
-                        {diversity?.concentrationIndex?.toFixed(3) || "0.000"}
+                        {diversity?.concentrationIndex?.toFixed(2) || "0.00"}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Gini Coefficient</span>
                       <span className="font-mono font-medium">
-                        {diversity?.giniCoefficient?.toFixed(3) || "0.000"}
+                        {diversity?.giniCoefficient?.toFixed(2) || "0.00"}
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground pt-2">

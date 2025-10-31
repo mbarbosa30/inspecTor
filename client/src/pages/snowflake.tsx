@@ -61,7 +61,7 @@ export default function Snowflake() {
 
       <div className="grid gap-6 md:grid-cols-3">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Proxies Online
             </CardTitle>
@@ -77,7 +77,7 @@ export default function Snowflake() {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Active Sessions
             </CardTitle>
@@ -93,14 +93,14 @@ export default function Snowflake() {
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Utilization Rate
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="font-mono text-3xl font-semibold text-performance">
-              {utilizationRate.toFixed(1)}%
+              {utilizationRate.toFixed(2)}%
             </div>
             <p className="text-sm text-muted-foreground mt-2">
               Proxy-to-session ratio

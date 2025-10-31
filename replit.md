@@ -103,12 +103,24 @@ The Tor Atlas is a sophisticated data visualization dashboard for monitoring and
 
 ## Recent Changes
 
-### October 31, 2025 - Production-Ready MVP
+### October 31, 2025 - Enhanced Features & Formatting
+- ✅ **Numeric Formatting**: All values capped at maximum 2 decimal places for consistency
+- ✅ **Layout Improvements**: Added gap-2 spacing to all card headers with justify-between
+- ✅ **Data Safety**: Protected trend calculations from division-by-zero (prevents Infinity/NaN)
+- ✅ **Enhanced Pages**: 
+  - Performance page with path insights (circuit performance by hop count) and regression detection
+  - Onion Services page with reachability tracking chart
+  - Snowflake page with geographic proxy distribution and transport performance comparison
+- ✅ **Explain Mode**: ExplainerCard component pairs visualizations with educational content
+  - "What It Means" - technical definitions
+  - "Why It Matters" - practical importance  
+  - "How to Interpret" - actionable thresholds
+  - "Watch For" - warning signs and anomalies
+- ✅ **Annotation System**: Database schema and API endpoints for timestamped notes
 - ✅ Fixed optional chaining on all numeric formatting to prevent crashes
 - ✅ Implemented accessible filter chip controls with aria-labels and keyboard support
 - ✅ Removed all Button sizing violations per design system constraints
 - ✅ Added comprehensive data-testid attributes for testing
-- ✅ Architect-approved as production-ready
 - ✅ Complete implementation of all 6 pages with mode switcher
 - ✅ Backend API with seeded realistic data
 - ✅ Full dark/light theme support
