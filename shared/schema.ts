@@ -144,3 +144,141 @@ export interface RiskQuadrant {
   score: number;
   description: string;
 }
+
+// Capacity Demand Data (time-series for charts)
+export const capacityDemand = pgTable("capacity_demand", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull(),
+  advertised: real("advertised").notNull(),
+  observed: real("observed").notNull(),
+  demand: real("demand").notNull(),
+});
+
+export const insertCapacityDemandSchema = createInsertSchema(capacityDemand).omit({ id: true });
+export type InsertCapacityDemand = z.infer<typeof insertCapacityDemandSchema>;
+export type CapacityDemand = typeof capacityDemand.$inferSelect;
+
+// Performance TTFB Data
+export const ttfbData = pgTable("ttfb_data", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull(),
+  p50: real("p50").notNull(),
+  p95: real("p95").notNull(),
+});
+
+export const insertTTFBDataSchema = createInsertSchema(ttfbData).omit({ id: true });
+export type InsertTTFBData = z.infer<typeof insertTTFBDataSchema>;
+export type TTFBData = typeof ttfbData.$inferSelect;
+
+// Download Performance Data
+export const downloadData = pgTable("download_data", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull(),
+  p50: real("p50").notNull(),
+  p95: real("p95").notNull(),
+  fileSize: text("file_size").notNull(),
+});
+
+export const insertDownloadDataSchema = createInsertSchema(downloadData).omit({ id: true });
+export type InsertDownloadData = z.infer<typeof insertDownloadDataSchema>;
+export type DownloadData = typeof downloadData.$inferSelect;
+
+// Onion Descriptor Data
+export const onionDescriptors = pgTable("onion_descriptors", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull(),
+  count: integer("count").notNull(),
+  failures: integer("failures").notNull(),
+});
+
+export const insertOnionDescriptorSchema = createInsertSchema(onionDescriptors).omit({ id: true });
+export type InsertOnionDescriptor = z.infer<typeof insertOnionDescriptorSchema>;
+export type OnionDescriptor = typeof onionDescriptors.$inferSelect;
+
+// Onion Reachability Data
+export const onionReachability = pgTable("onion_reachability", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull(),
+  reachabilityPercent: real("reachability_percent").notNull(),
+  avgResponseTime: real("avg_response_time").notNull(),
+});
+
+export const insertOnionReachabilitySchema = createInsertSchema(onionReachability).omit({ id: true });
+export type InsertOnionReachability = z.infer<typeof insertOnionReachabilitySchema>;
+export type OnionReachability = typeof onionReachability.$inferSelect;
+
+// Snowflake Metrics
+export const snowflakeMetrics = pgTable("snowflake_metrics", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull(),
+  proxiesOnline: integer("proxies_online").notNull(),
+  activeSessions: integer("active_sessions").notNull(),
+});
+
+export const insertSnowflakeMetricsSchema = createInsertSchema(snowflakeMetrics).omit({ id: true });
+export type InsertSnowflakeMetrics = z.infer<typeof insertSnowflakeMetricsSchema>;
+export type SnowflakeMetrics = typeof snowflakeMetrics.$inferSelect;
+
+// Path Insights Data
+export const pathInsights = pgTable("path_insights", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  hopCount: integer("hop_count").notNull(),
+  avgLatency: real("avg_latency").notNull(),
+  successRate: real("success_rate").notNull(),
+  sampleSize: integer("sample_size").notNull(),
+});
+
+export const insertPathInsightsSchema = createInsertSchema(pathInsights).omit({ id: true });
+export type InsertPathInsights = z.infer<typeof insertPathInsightsSchema>;
+export type PathInsights = typeof pathInsights.$inferSelect;
+
+// Regression Events
+export const regressionEvents = pgTable("regression_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  version: text("version").notNull(),
+  releaseDate: timestamp("release_date").notNull(),
+  impactScore: real("impact_score").notNull(),
+  latencyChange: real("latency_change").notNull(),
+  description: text("description").notNull(),
+});
+
+export const insertRegressionEventSchema = createInsertSchema(regressionEvents).omit({ id: true });
+export type InsertRegressionEvent = z.infer<typeof insertRegressionEventSchema>;
+export type RegressionEvent = typeof regressionEvents.$inferSelect;
+
+// Proxy Geographic Data
+export const proxyGeographic = pgTable("proxy_geographic", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  country: text("country").notNull(),
+  proxyCount: integer("proxy_count").notNull(),
+  demandCount: integer("demand_count").notNull(),
+  gap: integer("gap").notNull(),
+});
+
+export const insertProxyGeographicSchema = createInsertSchema(proxyGeographic).omit({ id: true });
+export type InsertProxyGeographic = z.infer<typeof insertProxyGeographicSchema>;
+export type ProxyGeographic = typeof proxyGeographic.$inferSelect;
+
+// Transport Performance Data
+export const transportPerformance = pgTable("transport_performance", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  transport: text("transport").notNull(),
+  avgLatency: real("avg_latency").notNull(),
+  successRate: real("success_rate").notNull(),
+  userCount: integer("user_count").notNull(),
+});
+
+export const insertTransportPerformanceSchema = createInsertSchema(transportPerformance).omit({ id: true });
+export type InsertTransportPerformance = z.infer<typeof insertTransportPerformanceSchema>;
+export type TransportPerformance = typeof transportPerformance.$inferSelect;
+
+// Bandwidth Distribution
+export const bandwidthDistribution = pgTable("bandwidth_distribution", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  range: text("range").notNull(),
+  count: integer("count").notNull(),
+});
+
+export const insertBandwidthDistributionSchema = createInsertSchema(bandwidthDistribution).omit({ id: true });
+export type InsertBandwidthDistribution = z.infer<typeof insertBandwidthDistributionSchema>;
+export type BandwidthDistribution = typeof bandwidthDistribution.$inferSelect;
