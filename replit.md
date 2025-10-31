@@ -104,7 +104,27 @@ The Tor Atlas is a sophisticated data visualization dashboard for monitoring and
 
 ## Recent Changes
 
-### October 31, 2025 - PostgreSQL Migration & Production Readiness
+### October 31, 2025 - UI Improvements & Investigate Mode
+- ✅ **Explain Tab Enhancement**: Added dynamic charts to ExplainerCards
+  - "Relay & Exit Count": Bar chart showing total relays (6555), exit nodes (1217), and exit ratio (18.5%)
+  - "Guard & Exit Capacity": **Uses real exitCapacity from healthScore API** instead of calculations
+    * Displays actual guardCapacity from networkMetrics (46.27 GB/s)
+    * Displays actual exitCapacity from healthScores API (84.14 GB/s)
+    * Calculates ratio dynamically from real values (181.8%)
+    * Bars scale with 100 GB/s baseline, min 40px/max 160px heights
+    * Correctly visualizes when exit capacity exceeds guard capacity
+- ✅ **Investigate Tab Implementation**: Full data explorer with faceted filtering
+  - Filter controls: metric type, date range (7/30/90 days), aggregation method
+  - Interactive LineChart showing network capacity trends over time
+  - Summary statistics with calculated metrics (avg capacity: 275.83 GB/s)
+  - AreaChart comparing capacity vs demand
+  - All values use safe optional chaining and max 2 decimal formatting
+- ✅ **Auto-Select First Relay**: useEffect hook on Relays & Bridges page
+  - Automatically selects top relay when data loads
+  - Dependency array: [relays, selectedRelay]
+  - Only sets if no relay currently selected
+
+### October 31, 2025 - PostgreSQL Migration & Production Readiness (Earlier)
 - ✅ **Database Migration**: Migrated from in-memory storage to PostgreSQL with Drizzle ORM
   - Created 11 time-series tables for persistent data storage
   - Implemented PostgresStorage class with type-safe Drizzle queries
