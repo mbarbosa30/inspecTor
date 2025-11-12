@@ -289,7 +289,12 @@ export class MemStorage implements IStorage {
 
   async createUserCensorshipData(data: InsertUserCensorshipData): Promise<UserCensorshipData> {
     const id = randomUUID();
-    const newData: UserCensorshipData = { ...data, id, timestamp: new Date() };
+    const newData: UserCensorshipData = {
+      ...data,
+      id,
+      timestamp: new Date(),
+      blockingSignature: data.blockingSignature ?? null,
+    };
     this.userCensorshipData.set(id, newData);
     return newData;
   }
@@ -306,7 +311,12 @@ export class MemStorage implements IStorage {
 
   async createRelay(relay: InsertRelayData): Promise<RelayData> {
     const id = randomUUID();
-    const newRelay: RelayData = { ...relay, id };
+    const newRelay: RelayData = {
+      ...relay,
+      id,
+      family: relay.family ?? null,
+      contact: relay.contact ?? null,
+    };
     this.relayData.set(id, newRelay);
     return newRelay;
   }
@@ -337,7 +347,12 @@ export class MemStorage implements IStorage {
 
   async createTransportAdoption(data: InsertTransportAdoption): Promise<TransportAdoption> {
     const id = randomUUID();
-    const newData: TransportAdoption = { ...data, id, timestamp: new Date() };
+    const newData: TransportAdoption = {
+      ...data,
+      id,
+      timestamp: new Date(),
+      avgRecoveryTime: data.avgRecoveryTime ?? null,
+    };
     this.transportAdoption.set(id, newData);
     return newData;
   }
@@ -480,6 +495,8 @@ export class MemStorage implements IStorage {
       timestamp: now,
       createdAt: now,
       ...annotation,
+      userId: annotation.userId ?? null,
+      isPublic: annotation.isPublic ?? 0,
     };
     this.annotations.set(id, newAnnotation);
     return newAnnotation;
