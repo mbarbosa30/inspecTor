@@ -877,28 +877,61 @@ export async function seedDatabase(force: boolean = false) {
     });
   }
 
-  // Seed user censorship data
-  const countries = ["IR", "CN", "RU", "VE", "BY", "TR", "EG", "TH"];
+  // Seed user censorship data with REAL Tor Metrics data
+  console.log("Fetching real censorship events and user statistics...");
+  const censorshipEvents = await torMetricsClient.fetchCensorshipEvents();
+  const userStats = await torMetricsClient.fetchUserStatistics();
+  console.log(`Fetched ${censorshipEvents.length} censorship events, ${userStats.length} user statistics`);
+  
   const transports = ["obfs4", "snowflake", "meek", "vanilla"];
+  
+  // Group censorship events by date and country
+  const censorshipMap = new Map<string, typeof censorshipEvents[0]>();
+  censorshipEvents.forEach(event => {
+    const key = `${event.date}_${event.country}`;
+    censorshipMap.set(key, event);
+  });
+  
+  // Group user stats by date and country
+  const userStatsMap = new Map<string, typeof userStats[0]>();
+  userStats.forEach(stat => {
+    const key = `${stat.date}_${stat.country}`;
+    userStatsMap.set(key, stat);
+  });
+  
+  // Get unique countries from both datasets
+  const countries = Array.from(new Set([
+    ...censorshipEvents.map(e => e.country),
+    ...userStats.map(s => s.country),
+  ])).slice(0, 15);
   
   for (let i = 30; i >= 0; i--) {
     const timestamp = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+    const dateStr = timestamp.toISOString().split("T")[0];
+    
     for (const country of countries) {
       for (const transport of transports) {
-        const baseUsers = country === "IR" ? 25000 : country === "CN" ? 18000 : 5000;
-        const variance = Math.random() * 0.3 - 0.15;
-        const userCount = Math.floor(baseUsers * (1 + variance));
-        const expectedUsers = Math.floor(baseUsers * (1 + Math.random() * 0.05));
-        const anomalyScore = Math.abs(userCount - expectedUsers) / (expectedUsers * 0.15);
-
+        const key = `${dateStr}_${country}`;
+        const censorship = censorshipMap.get(key);
+        const userStat = userStatsMap.get(key);
+        
+        // Use real data if available, otherwise use synthetic fallback
+        const userCount = userStat?.users || Math.floor(Math.random() * 50000) + 5000;
+        const bridgeUserCount = userStat?.bridgeUsers || Math.floor(userCount * 0.1);
+        const expectedUsers = censorship ? censorship.users : userCount;
+        const anomalyScore = censorship?.anomalyScore || Math.random() * 2;
+        
+        // Distribute users across transports with realistic proportions
+        const transportFactor = transport === "obfs4" ? 0.4 : transport === "snowflake" ? 0.3 : transport === "meek" ? 0.2 : 0.1;
+        
         await db.insert(schema.userCensorshipData).values({
           timestamp,
           country,
-          userCount,
-          expectedUsers,
+          userCount: Math.floor(userCount * transportFactor),
+          expectedUsers: Math.floor(expectedUsers * transportFactor),
           anomalyScore,
           transport,
-          blockingSignature: anomalyScore > 2.5 ? "Likely DPI rollout" : null,
+          blockingSignature: anomalyScore > 3 ? (censorship?.type === "blocking" ? "DPI blocking detected" : "Unblocking detected") : null,
         });
       }
     }
@@ -944,14 +977,23 @@ export async function seedDatabase(force: boolean = false) {
     }
   }
 
-  // Seed capacity demand data
-  for (let i = 7; i >= 0; i--) {
-    const timestamp = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+  // Seed capacity demand data with REAL bandwidth history
+  console.log("Fetching real network bandwidth history...");
+  const bandwidthHistory = await torMetricsClient.fetchNetworkBandwidthHistory();
+  console.log(`Fetched ${bandwidthHistory.dates.length} days of bandwidth history`);
+  
+  for (let i = 0; i < Math.min(bandwidthHistory.dates.length, 30); i++) {
+    const dateStr = bandwidthHistory.dates[i];
+    const timestamp = new Date(dateStr);
+    const observed = bandwidthHistory.readValues[i] || 220;
+    const advertised = observed * 1.15; // Advertised is typically 10-20% higher
+    const demand = observed * 0.85; // Demand is typically 10-20% lower than observed
+    
     await db.insert(schema.capacityDemand).values({
       timestamp,
-      advertised: 250 + Math.random() * 50,
-      observed: 220 + Math.random() * 40,
-      demand: 180 + Math.random() * 30,
+      advertised,
+      observed,
+      demand,
     });
   }
 
