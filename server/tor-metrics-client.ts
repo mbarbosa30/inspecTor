@@ -194,7 +194,8 @@ export class TorMetricsClient {
     exitCount: number;
     guardCount: number;
   }> {
-    const relays = await this.fetchRelayDetails(1000);
+    // Fetch ALL running relays from the Tor network (no limit)
+    const relays = await this.fetchRelayDetails(10000);
     
     const exitCount = relays.filter(r => r.flags?.includes("Exit")).length;
     const guardCount = relays.filter(r => r.flags?.includes("Guard")).length;

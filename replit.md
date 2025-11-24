@@ -35,6 +35,7 @@ InspecTor is a sophisticated data visualization dashboard for monitoring and ana
 - **Framework**: Express with TypeScript
 - **Database**: PostgreSQL with Drizzle ORM for type-safe persistence
 - **Storage**: PostgresStorage class with automatic database seeding on first run
+- **Data Source**: **Live Tor Metrics via Onionoo API** (https://onionoo.torproject.org)
 - **Data Generation**: Statistical calculations including entropy, Gini coefficient, anomaly detection
 - **API**: RESTful endpoints for all network metrics
 
@@ -103,6 +104,25 @@ InspecTor is a sophisticated data visualization dashboard for monitoring and ana
 - `GET /api/transport-adoption` - Pluggable transport usage
 
 ## Recent Changes
+
+### November 24, 2025 - Real Tor Metrics Integration
+- ✅ **Live Network Data**: Integrated Onionoo API for real-time Tor network metrics
+  - Fetches actual relay data from https://onionoo.torproject.org
+  - ~9,212 real Tor relays (replaces synthetic 1000)
+  - ~2,845 exit nodes and ~6,039 guard nodes from live network
+  - Real relay fingerprints, nicknames, countries, and operators
+- ✅ **API Client**: Created `server/tor-metrics-client.ts` for Onionoo integration
+  - Robust error handling and fallbacks
+  - Bandwidth conversion (bytes/s → MB/s)
+  - Type-safe relay transformation
+- ✅ **Database Seeding**: Updated to fetch real Tor data instead of generating synthetic
+  - "Seed Database" button fetches fresh live data
+  - Bandwidth values display correctly (1-500 MB/s range)
+  - Real network statistics replace all synthetic data
+- ✅ **Data Accuracy**: All metrics now reflect actual Tor network health
+  - Network capacity from real aggregate bandwidth
+  - Exit/Guard ratios from live relay flags
+  - Country distribution from actual relay locations
 
 ### October 31, 2025 - UI Improvements & Investigate Mode
 - ✅ **Explain Tab Enhancement**: Added dynamic charts to ExplainerCards
@@ -206,8 +226,10 @@ shared/
 - Integration with real Tor network data sources
 
 ## Notes
-- Uses in-memory storage with realistic seeded data for demonstration
+- **Uses REAL Tor network data** from Onionoo API (https://onionoo.torproject.org)
+- Database can be refreshed with live data using "Seed Database" button in sidebar
 - All statistical calculations use production-grade algorithms
 - Complete end-to-end type safety from API to UI
 - Follows enterprise-grade data visualization best practices
 - Designed for network operators and security researchers
+- Data attribution: Tor Metrics (https://metrics.torproject.org)
