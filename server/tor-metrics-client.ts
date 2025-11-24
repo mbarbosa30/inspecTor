@@ -387,6 +387,13 @@ export class TorMetricsClient {
       const bandwidthData = await this.fetchBandwidthData(fingerprints);
 
       const aggregated = this.aggregateBandwidthHistory(bandwidthData);
+      
+      // If no bandwidth data found, use fallback
+      if (aggregated.dates.length === 0) {
+        console.warn("No bandwidth history data available from API, using fallback");
+        return this.generateFallbackBandwidthHistory();
+      }
+      
       return aggregated;
     } catch (error) {
       console.error("Error fetching network bandwidth history:", error);
