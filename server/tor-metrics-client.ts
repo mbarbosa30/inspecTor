@@ -154,14 +154,16 @@ export class TorMetricsClient {
   }
 
   transformRelayToSchema(relay: OnionooRelay): Omit<RelayData, "id"> {
+    const BYTES_TO_MBPS = 1024 * 1024;
+    
     return {
       fingerprint: relay.fingerprint,
       nickname: relay.nickname,
       role: this.determineRelayRole(relay.flags || []),
       country: relay.country || "unknown",
       asn: relay.as_number || "unknown",
-      observedBandwidth: relay.observed_bandwidth || 0,
-      advertisedBandwidth: relay.advertised_bandwidth || 0,
+      observedBandwidth: (relay.observed_bandwidth || 0) / BYTES_TO_MBPS,
+      advertisedBandwidth: (relay.advertised_bandwidth || 0) / BYTES_TO_MBPS,
       family: relay.effective_family?.join(",") || null,
       contact: relay.contact || null,
       version: relay.version || "unknown",
