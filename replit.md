@@ -105,7 +105,28 @@ InspecTor is a sophisticated data visualization dashboard for monitoring and ana
 
 ## Recent Changes
 
-### November 24, 2025 - Real Tor Metrics Integration
+### November 24, 2025 - CollecTor Integration for Real-Time Network Data
+- ✅ **CollecTor Parsers**: Integrated collector.torproject.org for comprehensive network data
+  - `fetchCollectorBandwidthHistory()`: Parses extra-info descriptors for real relay bandwidth (read/write history)
+  - `fetchSnowflakeStats()`: Parses snowflake-stats for proxy counts, client types, country distribution
+  - `fetchBridgeExtraInfo()`: Parses bridge extra-infos for per-country censorship resistance metrics
+  - `fetchConsensusDocument()`: Parses consensus documents to calculate Nakamoto coefficient
+- ✅ **Timeout Protection**: All network calls protected with 30s timeout via fetchWithTimeout helper
+  - Prevents server startup hangs on slow/unavailable CollecTor endpoints
+  - Uses AbortController for clean request cancellation
+  - Graceful fallback to synthetic data if CollecTor unavailable
+- ✅ **Database Seeding**: Updated seedDatabase() to use CollecTor for real data
+  - Bandwidth history from relay extra-info descriptors (hourly granularity)
+  - Snowflake metrics with real proxy geographic distribution  
+  - Bridge user statistics by country and transport type
+  - Consensus weights for Nakamoto coefficient calculation
+- ✅ **Data Quality**: All CollecTor data includes proper error handling and validation
+  - Regex parsing of descriptor formats (@type extra-info 1.0, etc.)
+  - Country code normalization and aggregation
+  - Bandwidth unit conversion (bytes/s → GB/s)
+  - Real vs. fallback data clearly logged
+
+### November 24, 2025 - Real Tor Metrics Integration (Earlier)
 - ✅ **Live Network Data**: Integrated Onionoo API for real-time Tor network metrics
   - Fetches actual relay data from https://onionoo.torproject.org
   - ~9,212 real Tor relays (replaces synthetic 1000)

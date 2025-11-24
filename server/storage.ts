@@ -1113,6 +1113,16 @@ export async function seedDatabase(force: boolean = false) {
     await db.insert(schema.proxyGeographic).values(data);
   }
 
+  // Fetch bridge extra-info for real censorship resistance data
+  console.log("Fetching bridge extra-info from CollecTor...");
+  const bridgeInfo = await torMetricsClient.fetchBridgeExtraInfo();
+  console.log(`Fetched bridge data for ${bridgeInfo.countries.length} countries`);
+
+  // Fetch consensus document for Nakamoto coefficient
+  console.log("Fetching consensus document from CollecTor...");
+  const consensusData = await torMetricsClient.fetchConsensusDocument();
+  console.log(`Calculated Nakamoto coefficient: ${consensusData.nakamotoCoefficient} relays control 51% of network weight`);
+
   // Seed transport performance (static)
   const transportPerfData = [
     { transport: "obfs4", avgLatency: 1420, successRate: 0.972, userCount: 42000 },

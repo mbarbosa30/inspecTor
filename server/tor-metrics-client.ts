@@ -8,6 +8,29 @@ import type {
 const ONIONOO_BASE_URL = "https://onionoo.torproject.org";
 const TOR_METRICS_BASE_URL = "https://metrics.torproject.org";
 const COLLECTOR_BASE_URL = "https://collector.torproject.org";
+const FETCH_TIMEOUT_MS = 30000; // 30 second timeout
+
+// Fetch with timeout
+async function fetchWithTimeout(
+  url: string,
+  init?: RequestInit,
+  timeoutMs: number = FETCH_TIMEOUT_MS
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  
+  try {
+    const response = await globalThis.fetch(url, {
+      ...init,
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+    return response;
+  } catch (error) {
+    clearTimeout(timeout);
+    throw error;
+  }
+}
 
 interface OnionooRelay {
   nickname: string;
@@ -104,7 +127,7 @@ export class TorMetricsClient {
 
   async fetchRelayDetails(limit: number = 100): Promise<OnionooRelay[]> {
     try {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `${this.baseUrl}/details?type=relay&running=true&limit=${limit}`,
         {
           headers: {
@@ -130,7 +153,7 @@ export class TorMetricsClient {
 
     try {
       const lookupParam = fingerprints.slice(0, 10).join(",");
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `${this.baseUrl}/bandwidth?lookup=${lookupParam}`,
         {
           headers: {
@@ -153,7 +176,7 @@ export class TorMetricsClient {
 
   async fetchBridgeClients(): Promise<OnionooClientsRelay[]> {
     try {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `${this.baseUrl}/clients?type=bridge`,
         {
           headers: {
@@ -232,7 +255,7 @@ export class TorMetricsClient {
 
   async fetchCensorshipEvents(): Promise<CensorshipEvent[]> {
     try {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `${TOR_METRICS_BASE_URL}/userstats-censorship-events.csv`
       );
 
@@ -251,7 +274,7 @@ export class TorMetricsClient {
 
   async fetchUserStatistics(): Promise<UserStatistic[]> {
     try {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `${TOR_METRICS_BASE_URL}/userstats-relay-country.csv`
       );
 
@@ -474,7 +497,7 @@ export class TorMetricsClient {
   }> {
     try {
       // Get latest extra-info file
-      const listResponse = await fetch(
+      const listResponse = await fetchWithTimeout(
         `${COLLECTOR_BASE_URL}/recent/relay-descriptors/extra-infos/`
       );
       const listHtml = await listResponse.text();
@@ -492,7 +515,7 @@ export class TorMetricsClient {
       }
 
       // Fetch the descriptor file
-      const descriptorResponse = await fetch(
+      const descriptorResponse = await fetchWithTimeout(
         `${COLLECTOR_BASE_URL}/recent/relay-descriptors/extra-infos/${latestFile}`
       );
       const descriptorText = await descriptorResponse.text();
@@ -578,7 +601,7 @@ export class TorMetricsClient {
   }> {
     try {
       // Get latest snowflake stats file
-      const listResponse = await fetch(
+      const listResponse = await fetchWithTimeout(
         `${COLLECTOR_BASE_URL}/recent/snowflakes/`
       );
       const listHtml = await listResponse.text();
@@ -594,7 +617,7 @@ export class TorMetricsClient {
         return this.generateFallbackSnowflakeStats();
       }
 
-      const statsResponse = await fetch(
+      const statsResponse = await fetchWithTimeout(
         `${COLLECTOR_BASE_URL}/recent/snowflakes/${latestFile}`
       );
       const statsText = await statsResponse.text();
@@ -686,7 +709,7 @@ export class TorMetricsClient {
   }> {
     try {
       // Get latest bridge extra-info file
-      const listResponse = await fetch(
+      const listResponse = await fetchWithTimeout(
         `${COLLECTOR_BASE_URL}/recent/bridge-descriptors/extra-infos/`
       );
       const listHtml = await listResponse.text();
@@ -702,7 +725,7 @@ export class TorMetricsClient {
         return { countries: [] };
       }
 
-      const descriptorResponse = await fetch(
+      const descriptorResponse = await fetchWithTimeout(
         `${COLLECTOR_BASE_URL}/recent/bridge-descriptors/extra-infos/${latestFile}`
       );
       const descriptorText = await descriptorResponse.text();
@@ -766,7 +789,7 @@ export class TorMetricsClient {
   }> {
     try {
       // Get latest consensus document
-      const listResponse = await fetch(
+      const listResponse = await fetchWithTimeout(
         `${COLLECTOR_BASE_URL}/recent/relay-descriptors/consensuses/`
       );
       const listHtml = await listResponse.text();
@@ -782,7 +805,7 @@ export class TorMetricsClient {
         return { totalConsensusWeight: BigInt(0), relayWeights: [], nakamotoCoefficient: 0 };
       }
 
-      const consensusResponse = await fetch(
+      const consensusResponse = await fetchWithTimeout(
         `${COLLECTOR_BASE_URL}/recent/relay-descriptors/consensuses/${latestFile}`
       );
       const consensusText = await consensusResponse.text();
