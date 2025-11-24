@@ -225,9 +225,30 @@ shared/
 - Multi-language support
 - Integration with real Tor network data sources
 
+## Data Sources
+
+### Real Tor Network Data ✅
+- **Relays & Bridges page**: 200 real relays from Onionoo API (~9,221 total in network)
+  - Real fingerprints, nicknames, countries, ASN, bandwidth values
+  - Accurate exit/guard/middle relay classification
+- **Network metrics**: Based on real relay count (9,221 relays, 2,843 exits, 6,034 guards)
+- **User statistics**: 819 real records from Tor Metrics CSV
+  - Country distribution based on actual Tor usage data
+
+### Hybrid Data (Real + Fallback) ⚠️
+- **Censorship events**: Fallback synthetic (Tor Metrics CSV not publicly accessible)
+- **Bandwidth history**: Fallback synthetic 30-day time series (Onionoo bandwidth API sparse)
+- **Capacity trends**: 30 records with realistic values (~196 GB/s avg, ~295 GB/s peak)
+
+### Synthetic Data 📊
+- **Performance metrics**: Latency, TTFB (not available from Tor Metrics API)
+- **Onion Services**: Service availability, descriptor counts
+- **Snowflake & PTs**: Proxy statistics, transport adoption rates
+
 ## Notes
-- **Uses REAL Tor network data** from Onionoo API (https://onionoo.torproject.org)
+- **Uses REAL Tor network data** where available from Onionoo API (https://onionoo.torproject.org)
 - Database can be refreshed with live data using "Seed Database" button in sidebar
+- Fallback synthetic data used when Tor Metrics APIs unavailable or sparse
 - All statistical calculations use production-grade algorithms
 - Complete end-to-end type safety from API to UI
 - Follows enterprise-grade data visualization best practices
