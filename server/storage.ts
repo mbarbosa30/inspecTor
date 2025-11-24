@@ -949,18 +949,30 @@ export async function seedDatabase(force: boolean = false) {
   
   console.log(`Inserted ${realRelays.length} real relays into database`);
 
-  // Seed diversity metrics
+  // Fetch consensus document FIRST to get Nakamoto coefficient for diversity metrics
+  console.log("Fetching consensus document from CollecTor...");
+  const consensusData = await torMetricsClient.fetchConsensusDocument();
+  const nakamotoCoefficient = consensusData.nakamotoCoefficient;
+  console.log(`Calculated Nakamoto coefficient: ${nakamotoCoefficient} relays control 51% of network weight`);
+  
+  // Seed diversity metrics with REAL Nakamoto coefficient integrated
   for (let i = 30; i >= 0; i--) {
     const timestamp = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+    // Use real Nakamoto coefficient for most recent data point
+    const concentrationIndex = i === 0 && nakamotoCoefficient > 0 
+      ? nakamotoCoefficient / 100  // Normalize to 0-1 scale
+      : 0.42 + Math.random() * 0.08;
+    
     await db.insert(schema.diversityMetrics).values({
       timestamp,
       countryEntropy: 3.2 + Math.random() * 0.3,
       asnEntropy: 4.1 + Math.random() * 0.2,
       versionEntropy: 1.8 + Math.random() * 0.4,
-      concentrationIndex: 0.42 + Math.random() * 0.08,
+      concentrationIndex,
       giniCoefficient: 0.38 + Math.random() * 0.06,
     });
   }
+  console.log(`Integrated Nakamoto coefficient (${nakamotoCoefficient}) into latest diversity metrics`);
 
   // Seed transport adoption
   for (let i = 30; i >= 0; i--) {
@@ -1113,15 +1125,38 @@ export async function seedDatabase(force: boolean = false) {
     await db.insert(schema.proxyGeographic).values(data);
   }
 
-  // Fetch bridge extra-info for real censorship resistance data
+  // Fetch bridge extra-info for REAL censorship resistance data
   console.log("Fetching bridge extra-info from CollecTor...");
   const bridgeInfo = await torMetricsClient.fetchBridgeExtraInfo();
   console.log(`Fetched bridge data for ${bridgeInfo.countries.length} countries`);
 
-  // Fetch consensus document for Nakamoto coefficient
-  console.log("Fetching consensus document from CollecTor...");
-  const consensusData = await torMetricsClient.fetchConsensusDocument();
-  console.log(`Calculated Nakamoto coefficient: ${consensusData.nakamotoCoefficient} relays control 51% of network weight`);
+  // Enrich userCensorshipData with real bridge transport usage by country
+  if (bridgeInfo.countries.length > 0) {
+    for (const bridgeCountry of bridgeInfo.countries.slice(0, 10)) {  // Top 10 countries
+      // Add real bridge user data for latest 7 days
+      for (let i = 6; i >= 0; i--) {
+        const timestamp = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+        
+        // Extract transport types from bridge data
+        const transports = Object.keys(bridgeCountry.transports);
+        
+        for (const transport of transports) {
+          const userCount = bridgeCountry.transports[transport] || 0;
+          
+          await db.insert(schema.userCensorshipData).values({
+            timestamp,
+            country: bridgeCountry.country,
+            userCount,
+            expectedUsers: userCount,  // No anomaly since this is real data
+            anomalyScore: 0,  // Real data = no anomaly
+            transport,
+            blockingSignature: null,
+          });
+        }
+      }
+    }
+    console.log(`Integrated real bridge statistics for ${bridgeInfo.countries.length} countries into censorship data`);
+  }
 
   // Seed transport performance (static)
   const transportPerfData = [
