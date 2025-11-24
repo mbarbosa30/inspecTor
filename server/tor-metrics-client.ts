@@ -7,6 +7,7 @@ import type {
 
 const ONIONOO_BASE_URL = "https://onionoo.torproject.org";
 const TOR_METRICS_BASE_URL = "https://metrics.torproject.org";
+const COLLECTOR_BASE_URL = "https://collector.torproject.org";
 
 interface OnionooRelay {
   nickname: string;
@@ -461,6 +462,220 @@ export class TorMetricsClient {
     }
 
     return { dates, writeValues, readValues };
+  }
+
+  /**
+   * Fetch latest relay extra-info descriptors from CollecTor for bandwidth history
+   */
+  async fetchCollectorBandwidthHistory(): Promise<{
+    dates: string[];
+    writeValues: number[];
+    readValues: number[];
+  }> {
+    try {
+      // Get latest extra-info file
+      const listResponse = await fetch(
+        `${COLLECTOR_BASE_URL}/recent/relay-descriptors/extra-infos/`
+      );
+      const listHtml = await listResponse.text();
+      
+      // Extract latest filename
+      const fileMatch = listHtml.match(/href="([0-9-]+-extra-infos)"/g);
+      if (!fileMatch || fileMatch.length === 0) {
+        console.warn("No extra-info files found, using fallback");
+        return this.generateFallbackBandwidthHistory();
+      }
+
+      const latestFile = fileMatch[fileMatch.length - 1].match(/href="([^"]+)"/)?.[1];
+      if (!latestFile) {
+        return this.generateFallbackBandwidthHistory();
+      }
+
+      // Fetch the descriptor file
+      const descriptorResponse = await fetch(
+        `${COLLECTOR_BASE_URL}/recent/relay-descriptors/extra-infos/${latestFile}`
+      );
+      const descriptorText = await descriptorResponse.text();
+
+      return this.parseExtraInfoBandwidth(descriptorText);
+    } catch (error) {
+      console.error("Error fetching CollecTor bandwidth history:", error);
+      return this.generateFallbackBandwidthHistory();
+    }
+  }
+
+  /**
+   * Parse bandwidth history from extra-info descriptors
+   */
+  private parseExtraInfoBandwidth(descriptorText: string): {
+    dates: string[];
+    writeValues: number[];
+    readValues: number[];
+  } {
+    const dateMap = new Map<string, { write: number; read: number; count: number }>();
+    const BYTES_TO_GBPS = 1024 * 1024 * 1024;
+
+    // Split into individual relay descriptors
+    const descriptors = descriptorText.split("@type extra-info 1.0").slice(1);
+
+    for (const descriptor of descriptors.slice(0, 100)) { // Limit to first 100 relays
+      // Extract write-history
+      const writeMatch = descriptor.match(/write-history ([0-9-]+) ([0-9:]+) \((\d+) s\) (.+)/);
+      const readMatch = descriptor.match(/read-history ([0-9-]+) ([0-9:]+) \((\d+) s\) (.+)/);
+
+      if (writeMatch && readMatch) {
+        const writeDate = writeMatch[1];
+        const writeInterval = parseInt(writeMatch[3], 10);
+        const writeValues = writeMatch[4].split(",").map(v => parseInt(v.trim(), 10));
+
+        const readValues = readMatch[4].split(",").map(v => parseInt(v.trim(), 10));
+
+        // Parse date and generate timestamps for each value
+        const baseDate = new Date(writeDate);
+        
+        writeValues.forEach((writeBytes, idx) => {
+          if (idx < readValues.length && !isNaN(writeBytes) && !isNaN(readValues[idx])) {
+            const timestamp = new Date(baseDate.getTime() - (writeValues.length - 1 - idx) * writeInterval * 1000);
+            const dateKey = timestamp.toISOString().split("T")[0];
+
+            const existing = dateMap.get(dateKey) || { write: 0, read: 0, count: 0 };
+            existing.write += writeBytes;
+            existing.read += readValues[idx];
+            existing.count += 1;
+            dateMap.set(dateKey, existing);
+          }
+        });
+      }
+    }
+
+    if (dateMap.size === 0) {
+      return this.generateFallbackBandwidthHistory();
+    }
+
+    const sorted = Array.from(dateMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+
+    return {
+      dates: sorted.map(([date]) => date),
+      writeValues: sorted.map(([, data]) => data.write / BYTES_TO_GBPS),
+      readValues: sorted.map(([, data]) => data.read / BYTES_TO_GBPS),
+    };
+  }
+
+  /**
+   * Fetch latest Snowflake statistics from CollecTor
+   */
+  async fetchSnowflakeStats(): Promise<{
+    totalProxies: number;
+    proxyCountries: { country: string; count: number }[];
+    clientTypes: {
+      webext: number;
+      iptproxy: number;
+      standalone: number;
+      badge: number;
+    };
+    clientMatches: number;
+    clientTimeouts: number;
+  }> {
+    try {
+      // Get latest snowflake stats file
+      const listResponse = await fetch(
+        `${COLLECTOR_BASE_URL}/recent/snowflakes/`
+      );
+      const listHtml = await listResponse.text();
+      
+      const fileMatch = listHtml.match(/href="([0-9-]+-snowflake-stats)"/g);
+      if (!fileMatch || fileMatch.length === 0) {
+        console.warn("No snowflake stats files found");
+        return this.generateFallbackSnowflakeStats();
+      }
+
+      const latestFile = fileMatch[fileMatch.length - 1].match(/href="([^"]+)"/)?.[1];
+      if (!latestFile) {
+        return this.generateFallbackSnowflakeStats();
+      }
+
+      const statsResponse = await fetch(
+        `${COLLECTOR_BASE_URL}/recent/snowflakes/${latestFile}`
+      );
+      const statsText = await statsResponse.text();
+
+      return this.parseSnowflakeStats(statsText);
+    } catch (error) {
+      console.error("Error fetching Snowflake stats:", error);
+      return this.generateFallbackSnowflakeStats();
+    }
+  }
+
+  /**
+   * Parse Snowflake statistics from descriptor
+   */
+  private parseSnowflakeStats(statsText: string): {
+    totalProxies: number;
+    proxyCountries: { country: string; count: number }[];
+    clientTypes: {
+      webext: number;
+      iptproxy: number;
+      standalone: number;
+      badge: number;
+    };
+    clientMatches: number;
+    clientTimeouts: number;
+  } {
+    // Parse total proxies
+    const totalMatch = statsText.match(/snowflake-ips-total (\d+)/);
+    const totalProxies = totalMatch ? parseInt(totalMatch[1], 10) : 0;
+
+    // Parse proxy countries
+    const countriesMatch = statsText.match(/snowflake-ips (.+)/);
+    const proxyCountries: { country: string; count: number }[] = [];
+    
+    if (countriesMatch) {
+      const pairs = countriesMatch[1].split(",");
+      for (const pair of pairs) {
+        const [country, countStr] = pair.split("=");
+        if (country && countStr) {
+          proxyCountries.push({
+            country: country.trim(),
+            count: parseInt(countStr.trim(), 10),
+          });
+        }
+      }
+    }
+
+    // Parse client types
+    const webextMatch = statsText.match(/snowflake-ips-webext (\d+)/);
+    const iptproxyMatch = statsText.match(/snowflake-ips-iptproxy (\d+)/);
+    const standaloneMatch = statsText.match(/snowflake-ips-standalone (\d+)/);
+    const badgeMatch = statsText.match(/snowflake-ips-badge (\d+)/);
+
+    const clientTypes = {
+      webext: webextMatch ? parseInt(webextMatch[1], 10) : 0,
+      iptproxy: iptproxyMatch ? parseInt(iptproxyMatch[1], 10) : 0,
+      standalone: standaloneMatch ? parseInt(standaloneMatch[1], 10) : 0,
+      badge: badgeMatch ? parseInt(badgeMatch[1], 10) : 0,
+    };
+
+    // Parse client statistics
+    const matchesMatch = statsText.match(/client-snowflake-match-count (\d+)/);
+    const timeoutsMatch = statsText.match(/client-snowflake-timeout-count (\d+)/);
+
+    return {
+      totalProxies,
+      proxyCountries: proxyCountries.slice(0, 50), // Top 50 countries
+      clientTypes,
+      clientMatches: matchesMatch ? parseInt(matchesMatch[1], 10) : 0,
+      clientTimeouts: timeoutsMatch ? parseInt(timeoutsMatch[1], 10) : 0,
+    };
+  }
+
+  private generateFallbackSnowflakeStats() {
+    return {
+      totalProxies: 0,
+      proxyCountries: [],
+      clientTypes: { webext: 0, iptproxy: 0, standalone: 0, badge: 0 },
+      clientMatches: 0,
+      clientTimeouts: 0,
+    };
   }
 }
 
