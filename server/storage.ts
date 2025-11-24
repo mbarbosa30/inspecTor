@@ -19,6 +19,7 @@ import { randomUUID } from "crypto";
 import { db } from "./db";
 import * as schema from "@shared/schema";
 import { desc, asc, eq } from "drizzle-orm";
+import { torMetricsClient } from "./tor-metrics-client";
 
 export interface IStorage {
   // Network Metrics
@@ -828,18 +829,25 @@ export async function seedDatabase(force: boolean = false) {
     await db.delete(schema.networkMetrics);
   }
 
-  console.log("Seeding database with initial data...");
+  console.log("Seeding database with real Tor network data...");
   
   const now = new Date();
   
-  // Seed network metrics
+  // Fetch real network summary from Tor Metrics
+  console.log("Fetching real network summary from Onionoo...");
+  const networkSummary = await torMetricsClient.getNetworkSummary();
+  console.log(`Found ${networkSummary.totalRelays} relays, ${networkSummary.exitCount} exits, ${networkSummary.guardCount} guards`);
+  
+  // Seed network metrics based on real data
   for (let i = 7; i >= 0; i--) {
     const timestamp = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+    const totalBandwidthGbps = networkSummary.totalBandwidth / (1024 * 1024 * 1024);
+    
     await db.insert(schema.networkMetrics).values({
       timestamp,
-      relayCount: 6500 + Math.floor(Math.random() * 200),
-      exitCount: 1200 + Math.floor(Math.random() * 50),
-      guardCapacity: 45.5 + Math.random() * 2,
+      relayCount: networkSummary.totalRelays,
+      exitCount: networkSummary.exitCount,
+      guardCapacity: totalBandwidthGbps * 0.4,
       bridgeUsers: 85000 + Math.floor(Math.random() * 10000),
       p95Latency: 2800 + Math.random() * 400,
       versionDistribution: {
@@ -852,13 +860,16 @@ export async function seedDatabase(force: boolean = false) {
     });
   }
 
-  // Seed health scores
+  // Seed health scores based on real network data
   for (let i = 7; i >= 0; i--) {
     const timestamp = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+    const totalBandwidthGbps = networkSummary.totalBandwidth / (1024 * 1024 * 1024);
+    const exitCapacity = totalBandwidthGbps * (networkSummary.exitCount / networkSummary.totalRelays);
+    
     await db.insert(schema.healthScores).values({
       timestamp,
       compositeScore: 78 + Math.random() * 8,
-      exitCapacity: 82 + Math.random() * 6,
+      exitCapacity: exitCapacity,
       guardDiversity: 88 + Math.random() * 4,
       versionFreshness: 72 + Math.random() * 8,
       consensusWeightConcentration: 65 + Math.random() * 10,
@@ -893,34 +904,17 @@ export async function seedDatabase(force: boolean = false) {
     }
   }
 
-  // Seed relay data
-  const roles = ["Exit", "Guard", "Middle"];
-  const relayCountries = ["DE", "US", "NL", "FR", "SE", "GB", "CA", "FI"];
-  const versions = ["0.4.8.10", "0.4.8.9", "0.4.7.16", "0.4.7.15"];
-
-  for (let i = 0; i < 150; i++) {
-    const fingerprint = Array.from({ length: 40 }, () =>
-      Math.floor(Math.random() * 16).toString(16).toUpperCase()
-    ).join("");
-    
-    const role = roles[Math.floor(Math.random() * roles.length)];
-    const country = relayCountries[Math.floor(Math.random() * relayCountries.length)];
-    
-    await db.insert(schema.relayData).values({
-      fingerprint,
-      nickname: `Relay${i.toString().padStart(4, "0")}`,
-      role,
-      family: Math.random() > 0.7 ? `Family${Math.floor(Math.random() * 10)}` : null,
-      contact: Math.random() > 0.5 ? `operator${i}@example.com` : null,
-      uptime: 85 + Math.random() * 14,
-      observedBandwidth: Math.random() * 100 + 10,
-      advertisedBandwidth: Math.random() * 120 + 15,
-      country,
-      asn: `AS${Math.floor(Math.random() * 50000 + 10000)}`,
-      version: versions[Math.floor(Math.random() * versions.length)],
-      lastSeen: new Date(now.getTime() - Math.random() * 3600000),
-    });
+  // Seed relay data from real Tor network
+  console.log("Fetching real relay data from Onionoo...");
+  const realRelays = await torMetricsClient.fetchRelayDetails(200);
+  console.log(`Fetched ${realRelays.length} real Tor relays`);
+  
+  for (const onionooRelay of realRelays) {
+    const relayData = torMetricsClient.transformRelayToSchema(onionooRelay);
+    await db.insert(schema.relayData).values(relayData);
   }
+  
+  console.log(`Inserted ${realRelays.length} real relays into database`);
 
   // Seed diversity metrics
   for (let i = 30; i >= 0; i--) {
