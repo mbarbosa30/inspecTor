@@ -42,7 +42,7 @@ export function AppSidebar() {
           </div>
           <div>
             <h1 className="text-lg font-semibold">InspecTor</h1>
-            <p className="text-xs text-muted-foreground">Network Dashboard</p>
+            <p className="text-xs text-muted-foreground">Tor Network Analysis</p>
           </div>
         </div>
       </SidebarHeader>
