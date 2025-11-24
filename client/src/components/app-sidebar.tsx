@@ -5,6 +5,7 @@ import {
   Gauge,
   Globe,
   Snowflake,
+  Brain,
   RefreshCw,
 } from "lucide-react";
 import {
@@ -31,6 +32,7 @@ const pages = [
   { title: "Performance", url: "/performance", icon: Gauge },
   { title: "Onion Services", url: "/onion-services", icon: Globe },
   { title: "Snowflake & PTs", url: "/snowflake", icon: Snowflake },
+  { title: "Predictive Analytics", url: "/predictive-analytics", icon: Brain },
 ];
 
 export function AppSidebar() {

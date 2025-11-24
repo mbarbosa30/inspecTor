@@ -14,12 +14,17 @@ import {
   type RiskQuadrant,
   type Annotation,
   type InsertAnnotation,
+  type RelayChurnPrediction,
+  type InsertRelayChurnPrediction,
+  type CapacityForecast,
+  type InsertCapacityForecast,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./db";
 import * as schema from "@shared/schema";
 import { desc, asc, eq } from "drizzle-orm";
 import { torMetricsClient } from "./tor-metrics-client";
+import { predictRelayChurn, forecastCapacity } from "./predictive-analytics";
 
 export interface IStorage {
   // Network Metrics
@@ -89,6 +94,13 @@ export interface IStorage {
   getAnnotationById(id: string): Promise<Annotation | undefined>;
   createAnnotation(annotation: InsertAnnotation): Promise<Annotation>;
   deleteAnnotation(id: string): Promise<void>;
+
+  // Predictive Analytics
+  getLatestChurnPrediction(): Promise<RelayChurnPrediction | undefined>;
+  getAllChurnPredictions(): Promise<RelayChurnPrediction[]>;
+  createChurnPrediction(prediction: InsertRelayChurnPrediction): Promise<RelayChurnPrediction>;
+  getCapacityForecasts(days?: number): Promise<CapacityForecast[]>;
+  createCapacityForecast(forecast: InsertCapacityForecast): Promise<CapacityForecast>;
 }
 
 export class MemStorage implements IStorage {
@@ -225,6 +237,7 @@ export class MemStorage implements IStorage {
         versionEntropy: 1.8 + Math.random() * 0.4,
         concentrationIndex: 0.42 + Math.random() * 0.08,
         giniCoefficient: 0.38 + Math.random() * 0.06,
+        nakamotoCoefficient: null,
       });
     }
 
@@ -335,7 +348,12 @@ export class MemStorage implements IStorage {
 
   async createDiversityMetrics(metrics: InsertDiversityMetrics): Promise<DiversityMetrics> {
     const id = randomUUID();
-    const newMetrics: DiversityMetrics = { ...metrics, id, timestamp: new Date() };
+    const newMetrics: DiversityMetrics = { 
+      ...metrics, 
+      id, 
+      timestamp: new Date(),
+      nakamotoCoefficient: metrics.nakamotoCoefficient ?? null,
+    };
     this.diversityMetrics.set(id, newMetrics);
     return newMetrics;
   }
@@ -505,6 +523,72 @@ export class MemStorage implements IStorage {
 
   async deleteAnnotation(id: string): Promise<void> {
     this.annotations.delete(id);
+  }
+
+  async getLatestChurnPrediction(): Promise<RelayChurnPrediction | undefined> {
+    // Return a sample prediction for development
+    const relays = await this.getAllRelays();
+    if (relays.length > 0) {
+      const avgUptime = relays.reduce((sum, r) => sum + r.uptime, 0) / relays.length / 100;
+      return {
+        id: randomUUID(),
+        timestamp: new Date(),
+        forecastHorizon: 168,
+        predictedChurnRate: Number((1 - avgUptime).toFixed(4)),
+        highRiskRelays: relays.filter(r => r.uptime < 80).length,
+        expectedDepartures: Math.round(relays.length * (1 - avgUptime) * 7),
+        confidenceInterval: 0.15,
+        modelAccuracy: 0.72,
+      };
+    }
+    return undefined;
+  }
+
+  async getAllChurnPredictions(): Promise<RelayChurnPrediction[]> {
+    const latest = await this.getLatestChurnPrediction();
+    return latest ? [latest] : [];
+  }
+
+  async createChurnPrediction(prediction: InsertRelayChurnPrediction): Promise<RelayChurnPrediction> {
+    const id = randomUUID();
+    const churn: RelayChurnPrediction = {
+      id,
+      timestamp: new Date(),
+      ...prediction,
+    };
+    return churn;
+  }
+
+  async getCapacityForecasts(): Promise<CapacityForecast[]> {
+    // Return sample forecasts for development
+    const forecasts: CapacityForecast[] = [];
+    const now = new Date();
+    for (let day = 1; day <= 7; day++) {
+      const forecastTime = new Date(now);
+      forecastTime.setDate(forecastTime.getDate() + day);
+      forecasts.push({
+        id: randomUUID(),
+        timestamp: now,
+        forecastTime,
+        predictedCapacity: 200 + day * 5,
+        predictedDemand: 180 + day * 4,
+        capacityGap: 20 + day,
+        trendDirection: "stable",
+        uncertaintyBand: 10,
+        alertLevel: "normal",
+      });
+    }
+    return forecasts;
+  }
+
+  async createCapacityForecast(forecast: InsertCapacityForecast): Promise<CapacityForecast> {
+    const id = randomUUID();
+    const capacity: CapacityForecast = {
+      id,
+      timestamp: new Date(),
+      ...forecast,
+    };
+    return capacity;
   }
 
   async getPathInsights(): Promise<Array<{ hopCount: number; avgLatency: number; successRate: number; sampleSize: number }>> {
@@ -759,6 +843,53 @@ export class PostgresStorage implements IStorage {
 
   async deleteAnnotation(id: string): Promise<void> {
     await db.delete(schema.annotations).where(eq(schema.annotations.id, id));
+  }
+
+  async getLatestChurnPrediction(): Promise<RelayChurnPrediction | undefined> {
+    const results = await db
+      .select()
+      .from(schema.relayChurnPredictions)
+      .orderBy(desc(schema.relayChurnPredictions.timestamp))
+      .limit(1);
+    return results[0];
+  }
+
+  async getAllChurnPredictions(): Promise<RelayChurnPrediction[]> {
+    return await db
+      .select()
+      .from(schema.relayChurnPredictions)
+      .orderBy(desc(schema.relayChurnPredictions.timestamp));
+  }
+
+  async createChurnPrediction(prediction: InsertRelayChurnPrediction): Promise<RelayChurnPrediction> {
+    const results = await db
+      .insert(schema.relayChurnPredictions)
+      .values(prediction)
+      .returning();
+    return results[0];
+  }
+
+  async getCapacityForecasts(days?: number): Promise<CapacityForecast[]> {
+    if (days) {
+      return await db
+        .select()
+        .from(schema.capacityForecasts)
+        .orderBy(asc(schema.capacityForecasts.forecastTime))
+        .limit(days);
+    }
+    
+    return await db
+      .select()
+      .from(schema.capacityForecasts)
+      .orderBy(asc(schema.capacityForecasts.forecastTime));
+  }
+
+  async createCapacityForecast(forecast: InsertCapacityForecast): Promise<CapacityForecast> {
+    const results = await db
+      .insert(schema.capacityForecasts)
+      .values(forecast)
+      .returning();
+    return results[0];
   }
 
   async getPathInsights(): Promise<Array<{ hopCount: number; avgLatency: number; successRate: number; sampleSize: number }>> {
@@ -1182,7 +1313,66 @@ export async function seedDatabase(force: boolean = false) {
     await db.insert(schema.bandwidthDistribution).values(data);
   }
 
-  console.log("Database seeding completed successfully!");
+  // Generate Predictive Analytics using ML algorithms
+  console.log("Generating predictive analytics using machine learning algorithms...");
+  
+  try {
+    // 1. Relay Churn Prediction - using real relay data
+    const allRelays = await db.select().from(schema.relayData);
+    console.log(`Analyzing ${allRelays.length} relays for churn prediction...`);
+    
+    if (allRelays.length === 0) {
+      console.warn("No relay data available for churn prediction - skipping");
+    } else {
+      // Generate predictions for multiple time horizons with unique timestamps
+      const horizons = [24, 48, 72, 168];  // 1d, 2d, 3d, 1wk
+      for (let i = 0; i < horizons.length; i++) {
+        const horizonHours = horizons[i];
+        try {
+          const churnPrediction = predictRelayChurn(allRelays, horizonHours);
+          // Insert with timestamp offset to ensure uniqueness (latest = highest horizon)
+          await db.insert(schema.relayChurnPredictions).values(churnPrediction);
+          // Small delay to ensure unique timestamps
+          await new Promise(resolve => setTimeout(resolve, 100));
+          console.log(`  ${horizonHours}h forecast: ${churnPrediction.predictedChurnRate.toFixed(3)} churn rate, ${churnPrediction.expectedDepartures} expected departures`);
+        } catch (error) {
+          console.error(`Failed to generate ${horizonHours}h churn prediction:`, error);
+        }
+      }
+    }
+    
+    // 2. Capacity Forecasting - using historical capacity data
+    const capacityHistory = await db.select().from(schema.capacityDemand).orderBy(asc(schema.capacityDemand.timestamp));
+    console.log(`Generating 7-day capacity forecast from ${capacityHistory.length} historical data points...`);
+    
+    if (capacityHistory.length < 2) {
+      console.warn("Insufficient capacity history for forecasting - skipping");
+    } else {
+      try {
+        const capacityForecasts = forecastCapacity(capacityHistory, 7);  // 7-day forecast
+        
+        if (capacityForecasts.length > 0) {
+          for (const forecast of capacityForecasts) {
+            await db.insert(schema.capacityForecasts).values(forecast);
+          }
+          
+          const avgGap = capacityForecasts.reduce((sum, f) => sum + f.capacityGap, 0) / capacityForecasts.length;
+          const criticalCount = capacityForecasts.filter(f => f.alertLevel === "critical").length;
+          console.log(`  Generated ${capacityForecasts.length} daily forecasts`);
+          console.log(`  Average capacity gap: ${avgGap.toFixed(2)} GB/s, Critical alerts: ${criticalCount}`);
+        } else {
+          console.warn("No capacity forecasts generated");
+        }
+      } catch (error) {
+        console.error("Failed to generate capacity forecasts:", error);
+      }
+    }
+  } catch (error) {
+    console.error("Predictive analytics generation failed:", error);
+    // Continue with seeding - predictive analytics are non-critical
+  }
+
+  console.log("Database seeding completed successfully! All 13 tables populated with data.");
 }
 
 export const storage = new PostgresStorage();

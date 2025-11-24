@@ -267,6 +267,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Predictive Analytics - Relay Churn
+  app.get("/api/predictions/churn/latest", async (_req, res) => {
+    try {
+      const prediction = await storage.getLatestChurnPrediction();
+      res.json(prediction);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch churn prediction" });
+    }
+  });
+
+  app.get("/api/predictions/churn", async (_req, res) => {
+    try {
+      const predictions = await storage.getAllChurnPredictions();
+      res.json(predictions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch churn predictions" });
+    }
+  });
+
+  // Predictive Analytics - Capacity Forecasts
+  app.get("/api/predictions/capacity", async (req, res) => {
+    try {
+      const days = req.query.days ? parseInt(req.query.days as string) : undefined;
+      const forecasts = await storage.getCapacityForecasts(days);
+      res.json(forecasts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch capacity forecasts" });
+    }
+  });
+
   // Admin: Force Database Seeding
   app.post("/api/admin/seed-database", async (_req, res) => {
     try {

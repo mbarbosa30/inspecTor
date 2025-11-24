@@ -283,3 +283,36 @@ export const bandwidthDistribution = pgTable("bandwidth_distribution", {
 export const insertBandwidthDistributionSchema = createInsertSchema(bandwidthDistribution).omit({ id: true });
 export type InsertBandwidthDistribution = z.infer<typeof insertBandwidthDistributionSchema>;
 export type BandwidthDistribution = typeof bandwidthDistribution.$inferSelect;
+
+// Relay Churn Predictions - ML-based forecasting of relay availability
+export const relayChurnPredictions = pgTable("relay_churn_predictions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+  forecastHorizon: integer("forecast_horizon").notNull(), // Hours ahead
+  predictedChurnRate: real("predicted_churn_rate").notNull(), // 0-1 probability
+  highRiskRelays: integer("high_risk_relays").notNull(), // Count of relays at risk
+  expectedDepartures: integer("expected_departures").notNull(),
+  confidenceInterval: real("confidence_interval").notNull(), // ±% uncertainty
+  modelAccuracy: real("model_accuracy").notNull(), // Historical validation score
+});
+
+export const insertRelayChurnPredictionSchema = createInsertSchema(relayChurnPredictions).omit({ id: true, timestamp: true });
+export type InsertRelayChurnPrediction = z.infer<typeof insertRelayChurnPredictionSchema>;
+export type RelayChurnPrediction = typeof relayChurnPredictions.$inferSelect;
+
+// Capacity Forecasts - Time series predictions of network bandwidth
+export const capacityForecasts = pgTable("capacity_forecasts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+  forecastTime: timestamp("forecast_time").notNull(), // When this forecast is for
+  predictedCapacity: real("predicted_capacity").notNull(), // GB/s
+  predictedDemand: real("predicted_demand").notNull(), // GB/s
+  capacityGap: real("capacity_gap").notNull(), // GB/s (negative = shortage)
+  trendDirection: text("trend_direction").notNull(), // "increasing", "stable", "decreasing"
+  uncertaintyBand: real("uncertainty_band").notNull(), // ±GB/s variance
+  alertLevel: text("alert_level").notNull(), // "normal", "warning", "critical"
+});
+
+export const insertCapacityForecastSchema = createInsertSchema(capacityForecasts).omit({ id: true, timestamp: true });
+export type InsertCapacityForecast = z.infer<typeof insertCapacityForecastSchema>;
+export type CapacityForecast = typeof capacityForecasts.$inferSelect;

@@ -13,6 +13,7 @@ import RelaysBridges from "@/pages/relays-bridges";
 import Performance from "@/pages/performance";
 import OnionServices from "@/pages/onion-services";
 import Snowflake from "@/pages/snowflake";
+import PredictiveAnalytics from "@/pages/predictive-analytics";
 import Investigate from "@/pages/investigate";
 import NotFound from "@/pages/not-found";
 
@@ -25,6 +26,7 @@ function Router() {
       <Route path="/performance" component={Performance} />
       <Route path="/onion-services" component={OnionServices} />
       <Route path="/snowflake" component={Snowflake} />
+      <Route path="/predictive-analytics" component={PredictiveAnalytics} />
       <Route path="/investigate" component={Investigate} />
       <Route component={NotFound} />
     </Switch>
