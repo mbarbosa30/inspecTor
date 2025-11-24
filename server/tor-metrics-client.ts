@@ -677,6 +677,182 @@ export class TorMetricsClient {
       clientTimeouts: 0,
     };
   }
+
+  /**
+   * Fetch bridge extra-info descriptors from CollecTor for censorship resistance data
+   */
+  async fetchBridgeExtraInfo(): Promise<{
+    countries: Array<{ country: string; users: number; transports: Record<string, number> }>;
+  }> {
+    try {
+      // Get latest bridge extra-info file
+      const listResponse = await fetch(
+        `${COLLECTOR_BASE_URL}/recent/bridge-descriptors/extra-infos/`
+      );
+      const listHtml = await listResponse.text();
+      
+      const fileMatch = listHtml.match(/href="([0-9-]+-extra-infos)"/g);
+      if (!fileMatch || fileMatch.length === 0) {
+        console.warn("No bridge extra-info files found");
+        return { countries: [] };
+      }
+
+      const latestFile = fileMatch[fileMatch.length - 1].match(/href="([^"]+)"/)?.[1];
+      if (!latestFile) {
+        return { countries: [] };
+      }
+
+      const descriptorResponse = await fetch(
+        `${COLLECTOR_BASE_URL}/recent/bridge-descriptors/extra-infos/${latestFile}`
+      );
+      const descriptorText = await descriptorResponse.text();
+
+      return this.parseBridgeExtraInfo(descriptorText);
+    } catch (error) {
+      console.error("Error fetching bridge extra-info:", error);
+      return { countries: [] };
+    }
+  }
+
+  /**
+   * Parse bridge extra-info descriptors for per-country user statistics
+   */
+  private parseBridgeExtraInfo(descriptorText: string): {
+    countries: Array<{ country: string; users: number; transports: Record<string, number> }>;
+  } {
+    const countryMap = new Map<string, { users: number; transports: Map<string, number> }>();
+    
+    // Split into individual bridge descriptors
+    const descriptors = descriptorText.split("@type bridge-extra-info 1.3").slice(1);
+
+    for (const descriptor of descriptors.slice(0, 100)) {
+      // Extract bridge-stats-end (contains per-country data)
+      const statsMatch = descriptor.match(/bridge-ips (.+)/);
+      const transportMatch = descriptor.match(/transport (.+)/);
+      
+      if (statsMatch) {
+        const pairs = statsMatch[1].split(",");
+        const transport = transportMatch ? transportMatch[1].split(" ")[0] : "vanilla";
+        
+        for (const pair of pairs) {
+          const [country, countStr] = pair.split("=");
+          if (country && countStr) {
+            const users = parseInt(countStr.trim(), 10);
+            const existing = countryMap.get(country.trim()) || { users: 0, transports: new Map() };
+            existing.users += users;
+            existing.transports.set(transport, (existing.transports.get(transport) || 0) + users);
+            countryMap.set(country.trim(), existing);
+          }
+        }
+      }
+    }
+
+    const countries = Array.from(countryMap.entries()).map(([country, data]) => ({
+      country,
+      users: data.users,
+      transports: Object.fromEntries(data.transports),
+    }));
+
+    return { countries: countries.slice(0, 30) };
+  }
+
+  /**
+   * Fetch consensus documents for network-wide voting patterns and consensus weight
+   */
+  async fetchConsensusDocument(): Promise<{
+    totalConsensusWeight: bigint;
+    relayWeights: Array<{ fingerprint: string; consensusWeight: bigint; nickname: string }>;
+    nakamotoCoefficient: number;
+  }> {
+    try {
+      // Get latest consensus document
+      const listResponse = await fetch(
+        `${COLLECTOR_BASE_URL}/recent/relay-descriptors/consensuses/`
+      );
+      const listHtml = await listResponse.text();
+      
+      const fileMatch = listHtml.match(/href="([0-9-]+-consensus)"/g);
+      if (!fileMatch || fileMatch.length === 0) {
+        console.warn("No consensus files found");
+        return { totalConsensusWeight: BigInt(0), relayWeights: [], nakamotoCoefficient: 0 };
+      }
+
+      const latestFile = fileMatch[fileMatch.length - 1].match(/href="([^"]+)"/)?.[1];
+      if (!latestFile) {
+        return { totalConsensusWeight: BigInt(0), relayWeights: [], nakamotoCoefficient: 0 };
+      }
+
+      const consensusResponse = await fetch(
+        `${COLLECTOR_BASE_URL}/recent/relay-descriptors/consensuses/${latestFile}`
+      );
+      const consensusText = await consensusResponse.text();
+
+      return this.parseConsensusDocument(consensusText);
+    } catch (error) {
+      console.error("Error fetching consensus document:", error);
+      return { totalConsensusWeight: BigInt(0), relayWeights: [], nakamotoCoefficient: 0 };
+    }
+  }
+
+  /**
+   * Parse consensus document for relay weights and Nakamoto coefficient
+   */
+  private parseConsensusDocument(consensusText: string): {
+    totalConsensusWeight: bigint;
+    relayWeights: Array<{ fingerprint: string; consensusWeight: bigint; nickname: string }>;
+    nakamotoCoefficient: number;
+  } {
+    const relayWeights: Array<{ fingerprint: string; consensusWeight: bigint; nickname: string }> = [];
+    let totalWeight = BigInt(0);
+
+    // Extract relay entries (r-lines have nickname, w-lines have consensus weight)
+    const lines = consensusText.split("\n");
+    let currentNickname = "";
+    let currentFingerprint = "";
+
+    for (const line of lines) {
+      if (line.startsWith("r ")) {
+        // r nickname identity digest published IP ORPort DirPort
+        const parts = line.split(" ");
+        currentNickname = parts[1] || "unknown";
+        currentFingerprint = parts[2] || "";
+      } else if (line.startsWith("w ") && currentFingerprint) {
+        // w Bandwidth=NNNN
+        const weightMatch = line.match(/Bandwidth=(\d+)/);
+        if (weightMatch) {
+          const weight = BigInt(weightMatch[1]);
+          relayWeights.push({
+            fingerprint: currentFingerprint,
+            consensusWeight: weight,
+            nickname: currentNickname,
+          });
+          totalWeight += weight;
+        }
+      }
+    }
+
+    // Sort by weight descending
+    relayWeights.sort((a, b) => Number(b.consensusWeight - a.consensusWeight));
+
+    // Calculate Nakamoto coefficient (min relays to control 51%)
+    let accumulatedWeight = BigInt(0);
+    const threshold = totalWeight / BigInt(2);
+    let nakamotoCoefficient = 0;
+
+    for (const relay of relayWeights) {
+      accumulatedWeight += relay.consensusWeight;
+      nakamotoCoefficient++;
+      if (accumulatedWeight > threshold) {
+        break;
+      }
+    }
+
+    return {
+      totalConsensusWeight: totalWeight,
+      relayWeights: relayWeights.slice(0, 100), // Top 100 relays
+      nakamotoCoefficient,
+    };
+  }
 }
 
 export const torMetricsClient = new TorMetricsClient();
