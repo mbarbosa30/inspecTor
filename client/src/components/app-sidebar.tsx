@@ -6,7 +6,6 @@ import {
   Globe,
   Snowflake,
   Brain,
-  RefreshCw,
 } from "lucide-react";
 import {
   Sidebar,
@@ -18,12 +17,8 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarHeader,
-  SidebarFooter,
 } from "@/components/ui/sidebar";
 import { Link, useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
 
 const pages = [
   { title: "Network Health", url: "/", icon: Activity },
@@ -37,42 +32,6 @@ const pages = [
 
 export function AppSidebar() {
   const [location] = useLocation();
-  const { toast } = useToast();
-  const [isSeeding, setIsSeeding] = useState(false);
-
-  const handleSeedDatabase = async () => {
-    try {
-      setIsSeeding(true);
-      const response = await fetch('/api/admin/seed-database', {
-        method: 'POST',
-      });
-      
-      const data = await response.json();
-      
-      if (response.ok) {
-        toast({
-          title: "Database Seeded",
-          description: data.message,
-        });
-        // Reload page to show new data
-        setTimeout(() => window.location.reload(), 1500);
-      } else {
-        toast({
-          title: "Seeding Failed",
-          description: data.error || "Failed to seed database",
-          variant: "destructive",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to connect to server",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSeeding(false);
-    }
-  };
 
   return (
     <Sidebar>
@@ -110,18 +69,6 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="p-4">
-        <Button
-          onClick={handleSeedDatabase}
-          disabled={isSeeding}
-          variant="outline"
-          className="w-full"
-          data-testid="button-seed-database"
-        >
-          <RefreshCw className={`h-4 w-4 mr-2 ${isSeeding ? 'animate-spin' : ''}`} />
-          {isSeeding ? 'Seeding...' : 'Seed Database'}
-        </Button>
-      </SidebarFooter>
     </Sidebar>
   );
 }
