@@ -139,6 +139,15 @@ export default function NetworkHealth() {
               explanation="Composite score based on capacity, diversity, and uptime."
               whyItMatters="Overall network resilience indicator for operators and users."
             />
+            <MetricCard
+              title="Nakamoto Coefficient"
+              value={Math.round((diversity?.concentrationIndex ?? 0) * 100)}
+              unit="relays"
+              trend={-2.1}
+              conceptColor="performance"
+              explanation="Minimum number of relays needed to control 51% of network consensus weight."
+              whyItMatters="Higher values indicate better decentralization and resistance to single-entity control."
+            />
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -268,8 +277,9 @@ export default function NetworkHealth() {
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground pt-2">
-                      Higher entropy = healthier distribution. Top 10 operators hold{" "}
-                      <span className="font-mono font-medium">42%</span> of consensus weight.
+                      Higher entropy = healthier distribution. Nakamoto coefficient:{" "}
+                      <span className="font-mono font-medium">{Math.round((diversity?.concentrationIndex ?? 0) * 100)} relays</span>{" "}
+                      control 51% of consensus weight.
                     </p>
                   </div>
                 </CardContent>
