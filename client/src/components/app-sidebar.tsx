@@ -6,6 +6,7 @@ import {
   Globe,
   Snowflake,
   Brain,
+  RefreshCw,
 } from "lucide-react";
 import {
   Sidebar,
@@ -17,8 +18,12 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarHeader,
+  SidebarFooter,
 } from "@/components/ui/sidebar";
 import { Link, useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 const pages = [
   { title: "Network Health", url: "/", icon: Activity },
@@ -32,6 +37,47 @@ const pages = [
 
 export function AppSidebar() {
   const [location] = useLocation();
+  const { toast } = useToast();
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const handleSyncDatabase = async () => {
+    try {
+      setIsSyncing(true);
+      const response = await fetch('/api/admin/seed-database', {
+        method: 'POST',
+      });
+      
+      // Safely parse JSON only if content-type indicates JSON
+      let data: { message?: string; error?: string } = {};
+      const contentType = response.headers.get('content-type');
+      if (contentType?.includes('application/json')) {
+        data = await response.json();
+      }
+      
+      if (response.ok) {
+        toast({
+          title: "Database Synced",
+          description: data.message || "Successfully synced with live Tor network data",
+        });
+        // Reload page to show new data
+        setTimeout(() => window.location.reload(), 1500);
+      } else {
+        toast({
+          title: "Sync Failed",
+          description: data.error || "Failed to sync database",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to connect to server",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   return (
     <Sidebar>
@@ -69,6 +115,18 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      <SidebarFooter className="p-4">
+        <Button
+          onClick={handleSyncDatabase}
+          disabled={isSyncing}
+          variant="outline"
+          className="w-full"
+          data-testid="button-sync-database"
+        >
+          <RefreshCw className={`h-4 w-4 mr-2 ${isSyncing ? 'animate-spin' : ''}`} />
+          {isSyncing ? 'Syncing...' : 'Sync Database'}
+        </Button>
+      </SidebarFooter>
     </Sidebar>
   );
 }
