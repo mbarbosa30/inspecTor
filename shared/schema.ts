@@ -82,6 +82,7 @@ export const diversityMetrics = pgTable("diversity_metrics", {
   versionEntropy: real("version_entropy").notNull(),
   concentrationIndex: real("concentration_index").notNull(),
   giniCoefficient: real("gini_coefficient").notNull(),
+  nakamotoCoefficient: integer("nakamoto_coefficient"),  // Raw integer (e.g., 1288 relays)
 });
 
 export const insertDiversityMetricsSchema = createInsertSchema(diversityMetrics).omit({ id: true, timestamp: true });

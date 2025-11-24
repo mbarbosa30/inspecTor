@@ -958,18 +958,19 @@ export async function seedDatabase(force: boolean = false) {
   // Seed diversity metrics with REAL Nakamoto coefficient integrated
   for (let i = 30; i >= 0; i--) {
     const timestamp = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-    // Use real Nakamoto coefficient for most recent data point
-    const concentrationIndex = i === 0 && nakamotoCoefficient > 0 
-      ? nakamotoCoefficient / 100  // Normalize to 0-1 scale
-      : 0.42 + Math.random() * 0.08;
+    // concentrationIndex is ALWAYS normalized 0-1 scale
+    const concentrationIndex = 0.42 + Math.random() * 0.08;
+    // nakamotoCoefficient is ONLY set for most recent data point (raw integer)
+    const nakamoto = i === 0 && nakamotoCoefficient > 0 ? nakamotoCoefficient : null;
     
     await db.insert(schema.diversityMetrics).values({
       timestamp,
       countryEntropy: 3.2 + Math.random() * 0.3,
       asnEntropy: 4.1 + Math.random() * 0.2,
       versionEntropy: 1.8 + Math.random() * 0.4,
-      concentrationIndex,
+      concentrationIndex,  // Normalized 0-1 concentration metric
       giniCoefficient: 0.38 + Math.random() * 0.06,
+      nakamotoCoefficient: nakamoto,  // Raw integer (e.g., 1288) only for latest
     });
   }
   console.log(`Integrated Nakamoto coefficient (${nakamotoCoefficient}) into latest diversity metrics`);

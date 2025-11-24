@@ -141,7 +141,7 @@ export default function NetworkHealth() {
             />
             <MetricCard
               title="Nakamoto Coefficient"
-              value={Math.round((diversity?.concentrationIndex ?? 0) * 100)}
+              value={diversity?.nakamotoCoefficient ?? 0}
               unit="relays"
               trend={-2.1}
               conceptColor="performance"
@@ -278,7 +278,7 @@ export default function NetworkHealth() {
                     </div>
                     <p className="text-xs text-muted-foreground pt-2">
                       Higher entropy = healthier distribution. Nakamoto coefficient:{" "}
-                      <span className="font-mono font-medium">{Math.round((diversity?.concentrationIndex ?? 0) * 100)} relays</span>{" "}
+                      <span className="font-mono font-medium">{diversity?.nakamotoCoefficient ?? 0} relays</span>{" "}
                       control 51% of consensus weight.
                     </p>
                   </div>
