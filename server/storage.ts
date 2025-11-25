@@ -1106,7 +1106,7 @@ export class PostgresStorage implements IStorage {
     const asMap = new Map<string, number>();
     
     for (const relay of relays) {
-      const asn = relay.asName || "Unknown";
+      const asn = relay.asn || "Unknown";
       asMap.set(asn, (asMap.get(asn) || 0) + relay.observedBandwidth);
     }
     
@@ -1116,21 +1116,27 @@ export class PostgresStorage implements IStorage {
       .slice(0, 4)
       .map(([name, bw]) => ({ name, bw: bw / (1024 * 1024 * 1024) }));
     
+    // If no AS data, use fallback
+    if (sortedAs.length === 0) {
+      sortedAs.push({ name: "Unknown", bw: 1 });
+    }
+    
     return {
       nodes: [
-        ...sortedAs.map((as, i) => ({ id: `as-${i}`, name: as.name, category: "source" as const, value: as.bw })),
-        { id: "guards", name: "Guards", category: "role" as const, value: 100 },
-        { id: "middle", name: "Middle", category: "role" as const, value: 100 },
-        { id: "exit", name: "Exit", category: "role" as const, value: 60 },
-        { id: "https", name: "HTTPS", category: "destination" as const, value: 45 },
-        { id: "other_ports", name: "Other Ports", category: "destination" as const, value: 15 },
+        ...sortedAs.map((as) => ({ id: as.name, name: as.name, category: "source" as const, value: as.bw })),
+        { id: "Guards", name: "Guards", category: "role" as const, value: 100 },
+        { id: "Middle", name: "Middle", category: "role" as const, value: 100 },
+        { id: "Exit", name: "Exit", category: "role" as const, value: 60 },
+        { id: "HTTPS", name: "HTTPS", category: "destination" as const, value: 45 },
+        { id: "Other Ports", name: "Other Ports", category: "destination" as const, value: 15 },
       ],
       links: [
-        ...sortedAs.map((as, i) => ({ source: `as-${i}`, target: "guards", value: as.bw * 0.4 })),
-        ...sortedAs.map((as, i) => ({ source: `as-${i}`, target: "middle", value: as.bw * 0.35 })),
-        ...sortedAs.map((as, i) => ({ source: `as-${i}`, target: "exit", value: as.bw * 0.25 })),
-        { source: "exit", target: "https", value: 45 },
-        { source: "exit", target: "other_ports", value: 15 },
+        // Links use node NAMES (which frontend uses to find indices)
+        ...sortedAs.map((as) => ({ source: as.name, target: "Guards", value: as.bw * 0.4 })),
+        ...sortedAs.map((as) => ({ source: as.name, target: "Middle", value: as.bw * 0.35 })),
+        ...sortedAs.map((as) => ({ source: as.name, target: "Exit", value: as.bw * 0.25 })),
+        { source: "Exit", target: "HTTPS", value: 45 },
+        { source: "Exit", target: "Other Ports", value: 15 },
       ],
     };
   }
@@ -1140,7 +1146,7 @@ export class PostgresStorage implements IStorage {
     const asnMap = new Map<string, { bandwidth: number; count: number }>();
     
     for (const relay of relays) {
-      const asn = relay.asName || "Unknown";
+      const asn = relay.asn || "Unknown";
       const existing = asnMap.get(asn) || { bandwidth: 0, count: 0 };
       existing.bandwidth += relay.observedBandwidth;
       existing.count += 1;
@@ -1216,7 +1222,7 @@ export class PostgresStorage implements IStorage {
   }
 
   async getRelayCorrelations(): Promise<schema.RelayCorrelation[]> {
-    return await db.select().from(schema.relayCorrelations).orderBy(desc(schema.relayCorrelations.correlationScore));
+    return await db.select().from(schema.relayCorrelations).orderBy(desc(schema.relayCorrelations.correlationValue));
   }
 
   // Advanced Analytics - Exit Capacity (reads from database only)
@@ -1733,7 +1739,8 @@ export async function seedDatabase(force: boolean = false) {
     familyMap.set(familyId, existing);
   }
   
-  for (const [familyId, data] of familyMap.entries()) {
+  const familyEntries = Array.from(familyMap.entries());
+  for (const [familyId, data] of familyEntries) {
     const networkShare = totalBw > 0 ? data.bandwidth / totalBw : 0;
     const avgUptime = data.relays.length > 0 ? Math.min(data.totalUptime / data.relays.length / 365, 1) : 0;
     let concentrationRisk: "low" | "medium" | "high" = "low";
@@ -1769,17 +1776,18 @@ export async function seedDatabase(force: boolean = false) {
   }
   
   let clusterIdx = 0;
-  for (const [asn, relays] of asnGroups.entries()) {
+  const asnGroupEntries = Array.from(asnGroups.entries());
+  for (const [, relays] of asnGroupEntries) {
     if (relays.length >= 5) { // Minimum 5 relays to be considered a potential cluster
-      const bandwidths = relays.map(r => r.observedBandwidth);
-      const avgBw = bandwidths.reduce((a, b) => a + b, 0) / bandwidths.length;
-      const bwVariance = bandwidths.reduce((sum, bw) => sum + Math.pow(bw - avgBw, 2), 0) / bandwidths.length;
+      const bandwidths = relays.map((r: schema.RelayData) => r.observedBandwidth);
+      const avgBw = bandwidths.reduce((a: number, b: number) => a + b, 0) / bandwidths.length;
+      const bwVariance = bandwidths.reduce((sum: number, bw: number) => sum + Math.pow(bw - avgBw, 2), 0) / bandwidths.length;
       const bwStdDev = Math.sqrt(bwVariance);
       const bandwidthSimilarity = avgBw > 0 ? Math.max(0, 1 - (bwStdDev / avgBw)) : 0;
       
-      const uptimes = relays.map(r => r.uptime);
-      const avgUptime = uptimes.reduce((a, b) => a + b, 0) / uptimes.length;
-      const uptimeVariance = uptimes.reduce((sum, up) => sum + Math.pow(up - avgUptime, 2), 0) / uptimes.length;
+      const uptimes = relays.map((r: schema.RelayData) => r.uptime);
+      const avgUptime = uptimes.reduce((a: number, b: number) => a + b, 0) / uptimes.length;
+      const uptimeVariance = uptimes.reduce((sum: number, up: number) => sum + Math.pow(up - avgUptime, 2), 0) / uptimes.length;
       const uptimeCorrelation = Math.max(0, 1 - Math.sqrt(uptimeVariance) / 365);
       
       // Suspicion score based on similarity metrics
