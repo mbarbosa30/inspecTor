@@ -316,3 +316,202 @@ export const capacityForecasts = pgTable("capacity_forecasts", {
 export const insertCapacityForecastSchema = createInsertSchema(capacityForecasts).omit({ id: true, timestamp: true });
 export type InsertCapacityForecast = z.infer<typeof insertCapacityForecastSchema>;
 export type CapacityForecast = typeof capacityForecasts.$inferSelect;
+
+// ============================================
+// ADVANCED ANALYTICS SCHEMAS
+// ============================================
+
+// Network Resilience - AS/Country traffic flow for Sankey diagram
+export const networkResilienceFlows = pgTable("network_resilience_flows", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+  source: text("source").notNull(), // AS name or country
+  target: text("target").notNull(), // Role (guard, middle, exit)
+  sourceType: text("source_type").notNull(), // "as" or "country"
+  bandwidth: real("bandwidth").notNull(), // GB/s
+  relayCount: integer("relay_count").notNull(),
+  riskScore: real("risk_score").notNull(), // 0-1 concentration risk
+});
+
+export const insertNetworkResilienceFlowSchema = createInsertSchema(networkResilienceFlows).omit({ id: true, timestamp: true });
+export type InsertNetworkResilienceFlow = z.infer<typeof insertNetworkResilienceFlowSchema>;
+export type NetworkResilienceFlow = typeof networkResilienceFlows.$inferSelect;
+
+// Network Resilience Score - Overall resilience metrics
+export const resilienceScores = pgTable("resilience_scores", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+  overallScore: real("overall_score").notNull(), // 0-100
+  geographicScore: real("geographic_score").notNull(),
+  asScore: real("as_score").notNull(),
+  operatorScore: real("operator_score").notNull(),
+  bandwidthScore: real("bandwidth_score").notNull(),
+  singlePointFailures: integer("single_point_failures").notNull(),
+  criticalAsCount: integer("critical_as_count").notNull(), // ASes that could cause >10% loss
+  criticalCountryCount: integer("critical_country_count").notNull(),
+});
+
+export const insertResilienceScoreSchema = createInsertSchema(resilienceScores).omit({ id: true, timestamp: true });
+export type InsertResilienceScore = z.infer<typeof insertResilienceScoreSchema>;
+export type ResilienceScore = typeof resilienceScores.$inferSelect;
+
+// Sybil Detection - Relay clustering and correlation data
+export const sybilClusters = pgTable("sybil_clusters", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+  clusterId: text("cluster_id").notNull(),
+  relayCount: integer("relay_count").notNull(),
+  suspicionScore: real("suspicion_score").notNull(), // 0-1
+  uptimeCorrelation: real("uptime_correlation").notNull(),
+  bandwidthSimilarity: real("bandwidth_similarity").notNull(),
+  joinTimeProximity: real("join_time_proximity").notNull(), // hours between first/last
+  sharedAsn: integer("shared_asn").notNull(), // 1 if all same ASN
+  detectionMethod: text("detection_method").notNull(), // "timing", "bandwidth", "geographic"
+});
+
+export const insertSybilClusterSchema = createInsertSchema(sybilClusters).omit({ id: true, timestamp: true });
+export type InsertSybilCluster = z.infer<typeof insertSybilClusterSchema>;
+export type SybilCluster = typeof sybilClusters.$inferSelect;
+
+// Relay Correlation Matrix - For heatmap visualization
+export const relayCorrelations = pgTable("relay_correlations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  relayAFingerprint: text("relay_a_fingerprint").notNull(),
+  relayBFingerprint: text("relay_b_fingerprint").notNull(),
+  correlationType: text("correlation_type").notNull(), // "uptime", "bandwidth", "geographic"
+  correlationValue: real("correlation_value").notNull(), // -1 to 1
+});
+
+export const insertRelayCorrelationSchema = createInsertSchema(relayCorrelations).omit({ id: true });
+export type InsertRelayCorrelation = z.infer<typeof insertRelayCorrelationSchema>;
+export type RelayCorrelation = typeof relayCorrelations.$inferSelect;
+
+// Exit Capacity Analysis - Port/Protocol distribution
+export const exitCapacity = pgTable("exit_capacity", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+  port: integer("port").notNull(),
+  protocol: text("protocol").notNull(), // "tcp", "udp"
+  serviceName: text("service_name").notNull(), // "HTTPS", "SMTP", "IRC"
+  bandwidthCapacity: real("bandwidth_capacity").notNull(), // GB/s
+  relayCount: integer("relay_count").notNull(),
+  utilizationPercent: real("utilization_percent").notNull(),
+  isUnderserved: integer("is_underserved").notNull(), // 1 if capacity < demand
+});
+
+export const insertExitCapacitySchema = createInsertSchema(exitCapacity).omit({ id: true, timestamp: true });
+export type InsertExitCapacity = z.infer<typeof insertExitCapacitySchema>;
+export type ExitCapacity = typeof exitCapacity.$inferSelect;
+
+// Censorship Events - For correlation with usage spikes
+export const censorshipEvents = pgTable("censorship_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+  country: text("country").notNull(),
+  eventType: text("event_type").notNull(), // "shutdown", "throttling", "blocking", "political"
+  severity: text("severity").notNull(), // "low", "medium", "high", "critical"
+  description: text("description").notNull(),
+  bridgeUsageSpike: real("bridge_usage_spike"), // % increase
+  snowflakeUsageSpike: real("snowflake_usage_spike"),
+  duration: integer("duration"), // hours
+  isOngoing: integer("is_ongoing").notNull(),
+});
+
+export const insertCensorshipEventSchema = createInsertSchema(censorshipEvents).omit({ id: true, timestamp: true });
+export type InsertCensorshipEvent = z.infer<typeof insertCensorshipEventSchema>;
+export type CensorshipEvent = typeof censorshipEvents.$inferSelect;
+
+// Guard Stability - Survival analysis data
+export const guardStability = pgTable("guard_stability", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  fingerprint: text("fingerprint").notNull(),
+  daysSinceStart: integer("days_since_start").notNull(),
+  survivalProbability: real("survival_probability").notNull(), // 0-1
+  predictedStabilityScore: real("predicted_stability_score").notNull(), // 0-100
+  bandwidthContribution: real("bandwidth_contribution").notNull(), // GB/s
+  riskCategory: text("risk_category").notNull(), // "stable", "moderate", "high-risk"
+  lastUptimeCheck: timestamp("last_uptime_check").notNull(),
+});
+
+export const insertGuardStabilitySchema = createInsertSchema(guardStability).omit({ id: true });
+export type InsertGuardStability = z.infer<typeof insertGuardStabilitySchema>;
+export type GuardStability = typeof guardStability.$inferSelect;
+
+// Operator Families - For chord diagram and concentration analysis
+export const operatorFamilies = pgTable("operator_families", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  familyId: text("family_id").notNull(),
+  operatorName: text("operator_name"),
+  relayCount: integer("relay_count").notNull(),
+  totalBandwidth: real("total_bandwidth").notNull(), // GB/s
+  networkShare: real("network_share").notNull(), // 0-1 percentage
+  countries: jsonb("countries").$type<string[]>().notNull(),
+  asnCount: integer("asn_count").notNull(),
+  avgUptime: real("avg_uptime").notNull(),
+  concentrationRisk: text("concentration_risk").notNull(), // "low", "medium", "high"
+});
+
+export const insertOperatorFamilySchema = createInsertSchema(operatorFamilies).omit({ id: true });
+export type InsertOperatorFamily = z.infer<typeof insertOperatorFamilySchema>;
+export type OperatorFamily = typeof operatorFamilies.$inferSelect;
+
+// Family Connections - For chord diagram arcs
+export const familyConnections = pgTable("family_connections", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  sourceFamilyId: text("source_family_id").notNull(),
+  targetFamilyId: text("target_family_id").notNull(),
+  sharedAsn: integer("shared_asn").notNull(),
+  sharedCountry: integer("shared_country").notNull(),
+  connectionStrength: real("connection_strength").notNull(), // 0-1
+});
+
+export const insertFamilyConnectionSchema = createInsertSchema(familyConnections).omit({ id: true });
+export type InsertFamilyConnection = z.infer<typeof insertFamilyConnectionSchema>;
+export type FamilyConnection = typeof familyConnections.$inferSelect;
+
+// Survival Curve Data Points - For Kaplan-Meier visualization
+export const survivalCurveData = pgTable("survival_curve_data", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  daysActive: integer("days_active").notNull(),
+  survivalRate: real("survival_rate").notNull(), // 0-1
+  atRiskCount: integer("at_risk_count").notNull(),
+  departedCount: integer("departed_count").notNull(),
+  censoredCount: integer("censored_count").notNull(),
+  confidenceLower: real("confidence_lower").notNull(),
+  confidenceUpper: real("confidence_upper").notNull(),
+});
+
+export const insertSurvivalCurveDataSchema = createInsertSchema(survivalCurveData).omit({ id: true });
+export type InsertSurvivalCurveData = z.infer<typeof insertSurvivalCurveDataSchema>;
+export type SurvivalCurveData = typeof survivalCurveData.$inferSelect;
+
+// What-If Scenario Results - For resilience simulator
+export interface WhatIfScenario {
+  scenarioType: "as_failure" | "country_block" | "operator_exit" | "bandwidth_loss";
+  targetName: string;
+  impactPercent: number;
+  affectedRelays: number;
+  affectedBandwidth: number;
+  recoveryTime: number; // hours
+  cascadeRisk: "low" | "medium" | "high" | "critical";
+}
+
+// Sankey Flow Data - For frontend visualization
+export interface SankeyNode {
+  id: string;
+  name: string;
+  category: "source" | "role" | "destination";
+  value: number;
+}
+
+export interface SankeyLink {
+  source: string;
+  target: string;
+  value: number;
+  color?: string;
+}
+
+export interface SankeyData {
+  nodes: SankeyNode[];
+  links: SankeyLink[];
+}

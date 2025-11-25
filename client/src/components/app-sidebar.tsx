@@ -7,6 +7,12 @@ import {
   Snowflake,
   Brain,
   RefreshCw,
+  Network,
+  UsersRound,
+  Fingerprint,
+  LogOut,
+  ShieldAlert,
+  ShieldCheck,
 } from "lucide-react";
 import {
   Sidebar,
@@ -25,7 +31,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
-const pages = [
+const corePages = [
   { title: "Network Health", url: "/", icon: Activity },
   { title: "Users & Censorship", url: "/users-censorship", icon: Users },
   { title: "Relays & Bridges", url: "/relays-bridges", icon: Shield },
@@ -33,6 +39,15 @@ const pages = [
   { title: "Onion Services", url: "/onion-services", icon: Globe },
   { title: "Snowflake & PTs", url: "/snowflake", icon: Snowflake },
   { title: "Predictive Analytics", url: "/predictive-analytics", icon: Brain },
+];
+
+const advancedPages = [
+  { title: "Network Resilience", url: "/network-resilience", icon: Network },
+  { title: "Operator Families", url: "/operator-families", icon: UsersRound },
+  { title: "Sybil Detection", url: "/sybil-detection", icon: Fingerprint },
+  { title: "Exit Capacity", url: "/exit-capacity", icon: LogOut },
+  { title: "Censorship Engine", url: "/censorship-correlation", icon: ShieldAlert },
+  { title: "Guard Stability", url: "/guard-stability", icon: ShieldCheck },
 ];
 
 export function AppSidebar() {
@@ -94,10 +109,31 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Pages</SidebarGroupLabel>
+          <SidebarGroupLabel>Core Analysis</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {pages.map((page) => (
+              {corePages.map((page) => (
+                <SidebarMenuItem key={page.title}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={location === page.url}
+                    data-testid={`link-${page.title.toLowerCase().replace(/\s+/g, "-")}`}
+                  >
+                    <Link href={page.url}>
+                      <page.icon className="h-4 w-4" />
+                      <span>{page.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>Advanced Analytics</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {advancedPages.map((page) => (
                 <SidebarMenuItem key={page.title}>
                   <SidebarMenuButton
                     asChild

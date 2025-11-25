@@ -14,6 +14,12 @@ import Performance from "@/pages/performance";
 import OnionServices from "@/pages/onion-services";
 import Snowflake from "@/pages/snowflake";
 import PredictiveAnalytics from "@/pages/predictive-analytics";
+import NetworkResilience from "@/pages/network-resilience";
+import OperatorFamilies from "@/pages/operator-families";
+import SybilDetection from "@/pages/sybil-detection";
+import ExitCapacity from "@/pages/exit-capacity";
+import CensorshipCorrelation from "@/pages/censorship-correlation";
+import GuardStability from "@/pages/guard-stability";
 import Investigate from "@/pages/investigate";
 import NotFound from "@/pages/not-found";
 
@@ -27,6 +33,12 @@ function Router() {
       <Route path="/onion-services" component={OnionServices} />
       <Route path="/snowflake" component={Snowflake} />
       <Route path="/predictive-analytics" component={PredictiveAnalytics} />
+      <Route path="/network-resilience" component={NetworkResilience} />
+      <Route path="/operator-families" component={OperatorFamilies} />
+      <Route path="/sybil-detection" component={SybilDetection} />
+      <Route path="/exit-capacity" component={ExitCapacity} />
+      <Route path="/censorship-correlation" component={CensorshipCorrelation} />
+      <Route path="/guard-stability" component={GuardStability} />
       <Route path="/investigate" component={Investigate} />
       <Route component={NotFound} />
     </Switch>

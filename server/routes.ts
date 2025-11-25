@@ -297,6 +297,130 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ============================================
+  // ADVANCED ANALYTICS ROUTES
+  // ============================================
+
+  // Network Resilience - Score
+  app.get("/api/resilience/score/latest", async (_req, res) => {
+    try {
+      const score = await storage.getLatestResilienceScore();
+      res.json(score);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch resilience score" });
+    }
+  });
+
+  // Network Resilience - Sankey Flow Data
+  app.get("/api/resilience/sankey", async (_req, res) => {
+    try {
+      const data = await storage.getSankeyData();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch sankey data" });
+    }
+  });
+
+  // Network Resilience - Top AS Providers
+  app.get("/api/resilience/top-as", async (_req, res) => {
+    try {
+      const data = await storage.getTopAsProviders();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch top AS providers" });
+    }
+  });
+
+  // Network Resilience - Top Countries
+  app.get("/api/resilience/top-countries", async (_req, res) => {
+    try {
+      const data = await storage.getTopCountries();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch top countries" });
+    }
+  });
+
+  // Operator Families
+  app.get("/api/operator-families", async (_req, res) => {
+    try {
+      const families = await storage.getOperatorFamilies();
+      res.json(families);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch operator families" });
+    }
+  });
+
+  // Operator Families - Concentration Metrics
+  app.get("/api/operator-families/concentration", async (_req, res) => {
+    try {
+      const metrics = await storage.getFamilyConcentrationMetrics();
+      res.json(metrics);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch concentration metrics" });
+    }
+  });
+
+  // Sybil Detection - Clusters
+  app.get("/api/sybil/clusters", async (_req, res) => {
+    try {
+      const clusters = await storage.getSybilClusters();
+      res.json(clusters);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch sybil clusters" });
+    }
+  });
+
+  // Sybil Detection - Correlation Matrix
+  app.get("/api/sybil/correlations", async (_req, res) => {
+    try {
+      const correlations = await storage.getRelayCorrelations();
+      res.json(correlations);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch relay correlations" });
+    }
+  });
+
+  // Exit Capacity Analysis
+  app.get("/api/exit-capacity", async (_req, res) => {
+    try {
+      const data = await storage.getExitCapacity();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch exit capacity" });
+    }
+  });
+
+  // Censorship Events
+  app.get("/api/censorship-events", async (_req, res) => {
+    try {
+      const events = await storage.getCensorshipEvents();
+      res.json(events);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch censorship events" });
+    }
+  });
+
+  // Guard Stability
+  app.get("/api/guard-stability", async (_req, res) => {
+    try {
+      const data = await storage.getGuardStability();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch guard stability" });
+    }
+  });
+
+  // Survival Curve Data
+  app.get("/api/survival-curve", async (_req, res) => {
+    try {
+      const data = await storage.getSurvivalCurveData();
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch survival curve data" });
+    }
+  });
+
   // Admin: Force Database Seeding
   app.post("/api/admin/seed-database", async (_req, res) => {
     try {
