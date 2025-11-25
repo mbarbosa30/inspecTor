@@ -1915,26 +1915,54 @@ export async function seedDatabase(force: boolean = false) {
   
   // 7. RESILIENCE SCORE - Compute from network topology
   console.log("Computing network resilience score...");
-  const asnCount = new Set(allRelays.map(r => r.asn)).size;
-  const countryCount = new Set(allRelays.map(r => r.country)).size;
-  const familyCount = familyMap.size;
+  const asnCountRes = new Set(allRelays.map(r => r.asn)).size;
+  const countryCountRes = new Set(allRelays.map(r => r.country)).size;
+  const familyCountRes = familyMap.size;
   
   // Herfindahl-Hirschman Index for concentration
-  const asnShares = Array.from(asnGroups.entries()).map(([, relays]) => 
+  const asnSharesRes = Array.from(asnGroups.entries()).map(([, relays]) => 
     relays.reduce((sum, r) => sum + r.observedBandwidth, 0) / totalBw
   );
-  const hhi = asnShares.reduce((sum, share) => sum + share * share, 0);
+  const hhi = asnSharesRes.reduce((sum, share) => sum + share * share, 0);
+  
+  // Compute country concentration HHI
+  const countryGroups = new Map<string, number>();
+  for (const relay of allRelays) {
+    countryGroups.set(relay.country, (countryGroups.get(relay.country) || 0) + relay.observedBandwidth);
+  }
+  const countryShares = Array.from(countryGroups.values()).map(bw => bw / totalBw);
+  const countryHhi = countryShares.reduce((sum, share) => sum + share * share, 0);
+  
+  // Compute operator concentration HHI  
+  const operatorHhi = Array.from(familyMap.values())
+    .map(data => data.bandwidth / totalBw)
+    .reduce((sum, share) => sum + share * share, 0);
+  
+  // Individual scores (higher = more resilient)
+  const geographicScore = Math.max(0, Math.min(100, (1 - countryHhi) * 100));
+  const asScore = Math.max(0, Math.min(100, (1 - hhi) * 100));
+  const operatorScore = Math.max(0, Math.min(100, (1 - operatorHhi) * 100));
+  const bandwidthScore = Math.max(0, Math.min(100, Math.min(countryCountRes, asnCountRes) / 50 * 100));
+  
+  // Count critical concentrations
+  const criticalAsCount = asnSharesRes.filter(s => s > 0.1).length;
+  const criticalCountryCount = countryShares.filter(s => s > 0.1).length;
+  const singlePointFailures = criticalAsCount + criticalCountryCount;
+  
+  const overallScore = (geographicScore + asScore + operatorScore + bandwidthScore) / 4;
   
   await db.insert(schema.resilienceScores).values({
     timestamp: now,
-    overallScore: Math.max(0, Math.min(100, (1 - hhi) * 100)),
-    singlePointFailureRisk: hhi * 100,
-    asConcentration: hhi,
-    countryConcentration: 1 / countryCount,
-    familyConcentration: 1 / familyCount,
-    bandwidthConcentration: hhi,
+    overallScore,
+    geographicScore,
+    asScore,
+    operatorScore,
+    bandwidthScore,
+    singlePointFailures,
+    criticalAsCount,
+    criticalCountryCount,
   });
-  console.log(`  Resilience score: ${((1 - hhi) * 100).toFixed(1)}, HHI: ${hhi.toFixed(4)}`);
+  console.log(`  Resilience score: ${overallScore.toFixed(1)}, Geographic: ${geographicScore.toFixed(1)}, AS: ${asScore.toFixed(1)}`);
 
   console.log("\n=== Database seeding completed successfully! ===");
   console.log(`Populated ${13 + 7} tables with real Tor network data.`);
