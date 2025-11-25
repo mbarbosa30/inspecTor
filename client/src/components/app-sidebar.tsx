@@ -58,23 +58,74 @@ export function AppSidebar() {
   const handleSyncDatabase = async () => {
     try {
       setIsSyncing(true);
+      
+      // Start the sync (returns 202 immediately)
       const response = await fetch('/api/admin/seed-database', {
         method: 'POST',
       });
       
-      // Safely parse JSON only if content-type indicates JSON
-      let data: { message?: string; error?: string } = {};
       const contentType = response.headers.get('content-type');
+      let data: { status?: string; message?: string; error?: string } = {};
       if (contentType?.includes('application/json')) {
         data = await response.json();
       }
       
-      if (response.ok) {
+      // If sync is already running or just started
+      if (response.status === 202 || response.status === 409) {
+        toast({
+          title: "Syncing Database",
+          description: "Fetching live data from Tor network sources. This may take up to 2 minutes...",
+        });
+        
+        // Poll for completion
+        const pollStatus = async () => {
+          const maxAttempts = 60; // 2 minutes max (2s intervals)
+          let attempts = 0;
+          
+          while (attempts < maxAttempts) {
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            attempts++;
+            
+            try {
+              const statusRes = await fetch('/api/admin/sync-status');
+              const status = await statusRes.json();
+              
+              if (status.status === 'completed') {
+                toast({
+                  title: "Database Synced",
+                  description: status.progress || "Successfully synced with live Tor network data",
+                });
+                setTimeout(() => window.location.reload(), 1500);
+                return;
+              } else if (status.status === 'failed') {
+                toast({
+                  title: "Sync Failed",
+                  description: status.error || "Failed to sync database",
+                  variant: "destructive",
+                });
+                return;
+              }
+              // Still running, continue polling
+            } catch {
+              // Network error during poll, continue trying
+            }
+          }
+          
+          // Timeout after max attempts
+          toast({
+            title: "Sync Timeout",
+            description: "Sync is taking longer than expected. Please refresh to check status.",
+            variant: "destructive",
+          });
+        };
+        
+        await pollStatus();
+      } else if (response.ok) {
+        // Legacy sync completed directly (shouldn't happen with new code)
         toast({
           title: "Database Synced",
           description: data.message || "Successfully synced with live Tor network data",
         });
-        // Reload page to show new data
         setTimeout(() => window.location.reload(), 1500);
       } else {
         toast({

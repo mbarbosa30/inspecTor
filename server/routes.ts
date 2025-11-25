@@ -3,6 +3,17 @@ import { createServer, type Server } from "http";
 import { storage, seedDatabase } from "./storage";
 import { insertAnnotationSchema } from "@shared/schema";
 
+// Sync status tracking for async database seeding
+interface SyncStatus {
+  status: 'idle' | 'running' | 'completed' | 'failed';
+  startedAt?: Date;
+  completedAt?: Date;
+  error?: string;
+  progress?: string;
+}
+
+let syncStatus: SyncStatus = { status: 'idle' };
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Network Metrics
   app.get("/api/network-metrics/latest", async (_req, res) => {
@@ -421,22 +432,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Admin: Force Database Seeding
+  // Admin: Force Database Seeding (async to avoid timeout)
   app.post("/api/admin/seed-database", async (_req, res) => {
-    try {
-      console.log("Force seeding database via admin endpoint...");
-      await seedDatabase(true); // Force = true to clear and re-seed
-      res.json({ 
-        success: true, 
-        message: "Database seeded successfully. All 11 tables populated with data." 
-      });
-    } catch (error) {
-      console.error("Database seeding failed:", error);
-      res.status(500).json({ 
-        error: "Failed to seed database",
-        details: error instanceof Error ? error.message : String(error)
+    // If already running, return current status
+    if (syncStatus.status === 'running') {
+      return res.status(409).json({ 
+        status: 'running',
+        message: "Database sync already in progress",
+        startedAt: syncStatus.startedAt
       });
     }
+
+    // Start async seeding process
+    syncStatus = { 
+      status: 'running', 
+      startedAt: new Date(),
+      progress: 'Starting database sync...'
+    };
+    
+    console.log("Force seeding database via admin endpoint (async)...");
+    
+    // Return immediately with 202 Accepted
+    res.status(202).json({ 
+      status: 'running',
+      message: "Database sync started. Poll /api/admin/sync-status for progress.",
+      startedAt: syncStatus.startedAt
+    });
+
+    // Run seeding in background
+    try {
+      await seedDatabase(true);
+      syncStatus = {
+        status: 'completed',
+        startedAt: syncStatus.startedAt,
+        completedAt: new Date(),
+        progress: 'Database seeded successfully with real Tor network data.'
+      };
+      console.log("Database seeding completed successfully");
+    } catch (error) {
+      console.error("Database seeding failed:", error);
+      syncStatus = {
+        status: 'failed',
+        startedAt: syncStatus.startedAt,
+        completedAt: new Date(),
+        error: error instanceof Error ? error.message : String(error)
+      };
+    }
+  });
+
+  // Admin: Check sync status
+  app.get("/api/admin/sync-status", (_req, res) => {
+    res.json(syncStatus);
   });
 
   const httpServer = createServer(app);
