@@ -40,6 +40,15 @@ InspecTor is a data visualization dashboard designed to monitor and analyze the 
 - **Explain Mode**: `ExplainerCard` component with technical definitions, importance, interpretation guidance, and warning signs.
 - **Investigate Mode**: Faceted filtering by metric type, date range, and aggregation, with interactive charts and summary statistics.
 - **Production Readiness**: Robust error handling, data validation, and graceful fallbacks.
+- **Sync Database**: Button in header triggers full refresh of all 20 database tables from real Tor data sources.
+
+**Advanced Analytics (seeded from real Tor data):**
+- **Operator Families**: Grouped by relay family/contact fields from Onionoo API
+- **Sybil Clusters**: Detected from ASN groupings with bandwidth/uptime similarity metrics
+- **Exit Capacity**: Computed from exit relay policies by port/service
+- **Censorship Events**: Derived from Tor Metrics CSV censorship anomaly data
+- **Guard Stability**: Computed from guard relay uptime with Kaplan-Meier survival curves
+- **Resilience Scores**: HHI-based concentration analysis for geographic, AS, and operator diversity
 
 ## External Dependencies
 
